@@ -1,70 +1,343 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>JJ | Developer Portfolio</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-    body {
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      background-color: #0b0f19;
-      color: #f8fafc;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      padding: 2rem;
-    }
-    .hero {
-      max-width: 680px;
-      text-align: center;
-    }
-    .badge {
-      display: inline-block;
-      padding: 0.35rem 0.85rem;
-      background: rgba(56, 189, 248, 0.1);
-      color: #38bdf8;
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      border-radius: 999px;
-      font-size: 0.85rem;
-      margin-bottom: 1.25rem;
-    }
-    h1 {
-      font-size: 2.75rem;
-      margin-bottom: 0.75rem;
-      letter-spacing: -0.02em;
-    }
-    p {
-      color: #94a3b8;
-      font-size: 1.1rem;
-      line-height: 1.6;
-      margin-bottom: 2rem;
-    }
-    .btn {
-      display: inline-block;
-      padding: 0.75rem 1.5rem;
-      background-color: #38bdf8;
-      color: #0b0f19;
-      font-weight: 600;
-      text-decoration: none;
-      border-radius: 8px;
-    }
-  </style>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="hero">
-    <span class="badge">Computer Engineer &amp; Software Developer</span>
-    <h1>Hi, I'm JJ.</h1>
-    <p>
-      I build practical web applications, internal dashboards, and workflow automations. 
-      Portfolio currently under active construction.
-    </p>
-    <a href="https://github.com/rmdlla" target="_blank" class="btn">View GitHub Profile</a>
-  </main>
+  <!-- Signature Loading Screen -->
+  <div id="preloader" class="preloader" aria-hidden="true">
+    <div class="preloader-inner">
+      <svg class="signature-svg" viewBox="60 40 245 165" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g transform="skewX(-12) translate(32, 0)">
+          <!-- 1. Main cursive "Jomari" -->
+          <path
+            class="sig-path sig-main"
+            d="M 108 62
+               C 84 85, 76 112, 86 122
+               C 95 130, 106 118, 107 62
+               C 107 105, 107 148, 104 176
+               C 101 196, 86 198, 78 186
+               C 70 172, 82 138, 114 114
+               C 122 108, 128 106, 124 116
+               C 118 128, 126 134, 134 126
+               C 140 120, 138 110, 130 112
+               C 138 114, 144 106, 146 108
+               C 147 116, 144 128, 143 132
+               C 146 120, 154 108, 158 108
+               C 161 116, 158 128, 157 132
+               C 160 120, 168 108, 172 108
+               C 175 116, 173 128, 178 130
+               C 184 132, 192 122, 193 114
+               C 184 112, 176 120, 178 128
+               C 180 134, 190 128, 194 116
+               C 194 126, 198 132, 204 128
+               C 210 124, 213 108, 212 102
+               C 210 98, 206 104, 210 110
+               C 215 116, 224 114, 232 102
+               C 230 116, 229 128, 235 130
+               C 242 132, 250 118, 255 102
+               C 252 116, 252 128, 260 128
+               C 267 128, 272 122, 275 116"
+          />
+          <!-- 2. Two dots above r & i -->
+          <circle class="sig-dot dot-1" cx="233" cy="60" r="3.4" />
+          <circle class="sig-dot dot-2" cx="255" cy="64" r="3.4" />
+          <!-- 3. Incomplete "8" flourish through the middle -->
+          <path
+            class="sig-path sig-eight"
+            d="M 180 62
+               C 168 48, 148 56, 150 72
+               C 152 88, 174 96, 178 120
+               C 184 152, 178 184, 154 186
+               C 134 188, 130 158, 146 130
+               C 160 106, 192 84, 216 64"
+          />
+        </g>
+      </svg>
+      <p class="preloader-caption">JOMARI JUMAWAN &mdash; PORTFOLIO</p>
+    </div>
+  </div>
+
+  <!-- Long Dynamic Island Clear Soft-Glass Navigation -->
+  <header class="navbar-wrapper">
+    <nav class="long-dynamic-island" aria-label="Primary Navigation">
+      <!-- Far Left: Calligraphic J Logo + JJ -->
+      <a href="#home" class="brand-cluster" aria-label="JJ Home">
+        <svg class="j-monogram" viewBox="0 0 120 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Top crossbar swash -->
+          <path
+            d="M 20 50 C 12 43, 18 32, 36 29 C 56 26, 76 23, 86 15"
+            stroke="currentColor"
+            stroke-width="3.2"
+            stroke-linecap="round"
+          />
+          <!-- Main calligraphic J stem & lower bowl -->
+          <path
+            d="M 73 25 C 83 11, 93 10, 93 17 C 93 24, 83 31, 75 33 C 71 58, 70 96, 63 118 C 56 138, 39 144, 23 139 C 10 134, 8 119, 18 106 C 31 90, 56 84, 82 77 C 101 72, 112 62, 108 51 C 105 44, 96 44, 94 49"
+            stroke="currentColor"
+            stroke-width="4.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span class="brand-text">JJ</span>
+      </a>
+
+      <!-- Center: Main Navigation Links -->
+      <div class="nav-links" id="navLinks">
+        <a href="#home" class="nav-item active">Home</a>
+        <a href="#about" class="nav-item">About Me</a>
+        <a href="#skills" class="nav-item">Skills</a>
+        <a href="#work" class="nav-item">Work</a>
+        <a href="#projects" class="nav-item">Projects</a>
+      </div>
+
+      <!-- Far Right: Light/Dark Toggle + Contact Button -->
+      <div class="right-cluster">
+        <button id="themeToggle" class="theme-toggle-btn" aria-label="Toggle Dark or Light Mode" title="Switch Theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+
+        <a href="#contact" class="nav-contact-btn">Contact</a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Hero Section -->
+  <section id="home" class="hero">
+    <div class="container hero-content">
+      <span class="badge">Computer Engineer &amp; Software Developer</span>
+      <h1>Hi, I'm Jomari (JJ).</h1>
+      <p class="subtitle">
+        I build practical web applications, internal operations dashboards, and workflow automations 
+        that turn manual processes into reliable software.
+      </p>
+      <div class="hero-actions">
+        <a href="#projects" class="btn btn-primary">Explore Projects</a>
+        <a href="https://github.com/rmdlla" target="_blank" rel="noopener" class="btn btn-outline">GitHub Profile</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- About Section -->
+  <section id="about" class="section">
+    <div class="container">
+      <h2 class="section-title">About Me</h2>
+      <div class="about-card">
+        <p>
+          I'm a Computer Engineering graduate from San Pablo City, Laguna, where my capstone work on an 
+          automated monitoring system earned both the <strong>Best Paper</strong> and <strong>Best Design Project</strong> awards.
+        </p>
+        <p>
+          My background bridges technical support operations, backend database optimization, and custom internal tool development. 
+          Whether building Google Apps Script dashboards to streamline team case tracking or mobile apps for daily business operations, 
+          I focus on clean, maintainable solutions that solve real bottlenecks.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Skills Section -->
+  <section id="skills" class="section section-alt">
+    <div class="container">
+      <h2 class="section-title">Skills &amp; Tech Stack</h2>
+      <div class="skills-grid">
+        <div class="skill-card">
+          <h3>Web &amp; Frontend</h3>
+          <div class="tags">
+            <span>HTML5</span>
+            <span>CSS3</span>
+            <span>JavaScript (ES6+)</span>
+            <span>Responsive Design</span>
+          </div>
+        </div>
+        <div class="skill-card">
+          <h3>Backend &amp; Automation</h3>
+          <div class="tags">
+            <span>Python</span>
+            <span>Google Apps Script</span>
+            <span>REST APIs</span>
+            <span>SQL &amp; Database Optimization</span>
+          </div>
+        </div>
+        <div class="skill-card">
+          <h3>Platforms &amp; Tools</h3>
+          <div class="tags">
+            <span>AppSheet</span>
+            <span>Git &amp; GitHub</span>
+            <span>VS Code</span>
+            <span>Google Workspace APIs</span>
+          </div>
+        </div>
+        <div class="skill-card">
+          <h3>Systems &amp; Engineering</h3>
+          <div class="tags">
+            <span>Computer Engineering</span>
+            <span>Embedded Monitoring</span>
+            <span>Technical Troubleshooting</span>
+            <span>ADB / System Config</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Work Experience Section -->
+  <section id="work" class="section">
+    <div class="container">
+      <h2 class="section-title">Work Experience</h2>
+      <div class="work-list">
+        <div class="work-card">
+          <div class="work-header">
+            <div>
+              <h3>Developer Support Specialist (Google Play Partnership)</h3>
+              <p class="work-company">Accenture, Inc.</p>
+            </div>
+            <span class="work-period">Operations &amp; Internal Tools</span>
+          </div>
+          <p class="work-desc">
+            Provided technical support to Google Play Store developers via email and chat while voluntarily designing 
+            and deploying a custom Google Apps Script Operations Dashboard to centralize team case workflows.
+          </p>
+        </div>
+
+        <div class="work-card">
+          <div class="work-header">
+            <div>
+              <h3>Backend Developer</h3>
+              <p class="work-company">FDS Asya Philippines (Institute of CardBank)</p>
+            </div>
+            <span class="work-period">Sep 2023 &ndash; Feb 2024</span>
+          </div>
+          <p class="work-desc">
+            Handled Python backend development, REST API integrations, and SQL database query optimization 
+            to support financial and internal banking applications.
+          </p>
+        </div>
+
+        <div class="work-card">
+          <div class="work-header">
+            <div>
+              <h3>Part-Time College Instructor (Computer Engineering)</h3>
+              <p class="work-company">Pamantasan ng Lungsod ng San Pablo</p>
+            </div>
+            <span class="work-period">6 Months</span>
+          </div>
+          <p class="work-desc">
+            Taught foundational Computer Engineering subjects, guiding undergraduate students through hardware-software 
+            integration and structured engineering problem-solving.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Projects Section -->
+  <section id="projects" class="section section-alt">
+    <div class="container">
+      <h2 class="section-title">Featured Projects</h2>
+      <div class="projects-grid">
+        <article class="project-card">
+          <div class="project-header">
+            <span class="project-type">Internal Operations Tool</span>
+          </div>
+          <h3>Developer Support Operations Dashboard</h3>
+          <p>
+            Architected a centralized web dashboard in Google Apps Script to unify case tracking, team workflows, 
+            and daily operational metrics for developer support teams.
+          </p>
+          <div class="tags">
+            <span>Google Apps Script</span>
+            <span>HTML/CSS/JS</span>
+            <span>Google Sheets</span>
+          </div>
+        </article>
+
+        <article class="project-card">
+          <div class="project-header">
+            <span class="project-type">Productivity Web App</span>
+          </div>
+          <h3>Personal Task &amp; Chronoscope Suite</h3>
+          <p>
+            Built a mobile-adaptive productivity dashboard featuring live task tracking, time management views, 
+            and automated two-way synchronization with Google Calendar.
+          </p>
+          <div class="tags">
+            <span>Google Apps Script</span>
+            <span>Calendar API</span>
+            <span>JavaScript</span>
+          </div>
+        </article>
+
+        <article class="project-card">
+          <div class="project-header">
+            <span class="project-type">Mobile Business App</span>
+          </div>
+          <h3>Sales &amp; Cash Advance Tracker</h3>
+          <p>
+            Designed and deployed a custom mobile tracking application for a local water refilling station to log 
+            daily sales, inventory movement, and employee cash advances.
+          </p>
+          <div class="tags">
+            <span>AppSheet</span>
+            <span>Data Modeling</span>
+            <span>Workflow Automation</span>
+          </div>
+        </article>
+
+        <article class="project-card">
+          <div class="project-header">
+            <span class="project-type">Award-Winning Capstone</span>
+          </div>
+          <h3>Automated Monitoring System</h3>
+          <p>
+            Designed an automated hardware-software monitoring prototype for Computer Engineering thesis research, 
+            awarded Best Paper and Best Design Project.
+          </p>
+          <div class="tags">
+            <span>Computer Engineering</span>
+            <span>Sensors &amp; Hardware</span>
+            <span>Automation</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact Section -->
+  <section id="contact" class="section">
+    <div class="container contact-box">
+      <h2 class="section-title">Get In Touch</h2>
+      <p>
+        Open to software development, automation engineering, and technical support opportunities. 
+        Feel free to reach out directly or check out my GitHub.
+      </p>
+      <div class="contact-actions">
+        <a href="mailto:lafamilia.armedilla@gmail.com" class="btn btn-primary">Send an Email</a>
+        <button id="copyEmailBtn" class="btn btn-outline" data-email="lafamilia.armedilla@gmail.com">
+          Copy Email Address
+        </button>
+      </div>
+      <p id="copyFeedback" class="copy-feedback" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; <span id="year"></span> Jomari Jumawan (JJ). Built with HTML, CSS &amp; JavaScript.</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
 </body>
 </html>
