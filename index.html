@@ -208,22 +208,169 @@
     </div>
   </section>
 
-  <!-- About Section -->
-  <section id="about" class="section">
+  <!-- About Me Section: Centered Title | Left Summary + Education | Right Elastic Drop-In Lanyard ID -->
+  <section id="about" class="section about-section">
     <div class="container">
       <h2 class="section-title">About Me</h2>
-      <div class="about-card">
-        <p>
-          I'm a Computer Engineering graduate from San Pablo City, Laguna, where my capstone work on an 
-          automated monitoring system earned both the <strong>Best Paper</strong> and <strong>Best Design Project</strong> awards.
-        </p>
-        <p>
-          My background bridges technical support operations, backend database optimization, and custom internal tool development. 
-          Whether building Google Apps Script dashboards to streamline team case tracking or mobile apps for daily business operations, 
-          I focus on clean, maintainable solutions that solve real bottlenecks.
-        </p>
-      </div>
-    </div>
+
+      <div class="about-split">
+        <!-- Left Column: Narrative Summary + Education & Award Card -->
+        <div class="about-left">
+          <div class="about-summary-card">
+            <p>
+              I'm <strong>Jomari "JJ" Jumawan</strong>, a Computer Engineering graduate from San Pablo City, Laguna, 
+              passionate about turning manual, repetitive workflows into clean, reliable software systems.
+            </p>
+            <p>
+              My experience spans backend development with Python and SQL, developer support operations, and building 
+              custom internal tools in Google Apps Script and AppSheet. Whether optimizing database queries or engineering 
+              a team operations dashboard from scratch, I focus on practical solutions that save time and remove friction.
+            </p>
+          </div>
+
+          <!-- Education & Design Project Award Card -->
+          <div class="education-card">
+            <div class="edu-top">
+              <div class="edu-icon-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                  <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                </svg>
+              </div>
+              <div>
+                <span class="edu-label">EDUCATION &amp; AWARD</span>
+                <h3 class="edu-degree">Bachelor of Science in Computer Engineering</h3>
+                <p class="edu-school">Pamantasan ng Lungsod ng San Pablo (PLSP) &bull; San Pablo City, Laguna</p>
+              </div>
+            </div>
+
+            <div class="edu-award-box">
+              <div class="award-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="8" r="6"/>
+                  <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
+                </svg>
+                <span>Best Design Project Awardee</span>
+              </div>
+              <p class="award-desc">
+                Awarded for designing and building an <strong>Automated Monitoring System</strong> capstone project 
+                integrating hardware sensors with real-time software tracking.
+                <a href="#projects" class="inline-project-link">See project details &rarr;</a>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Realistic Cloth-Rope Physics Lanyard + 3D Badge -->
+        <div class="about-right">
+          <div class="lanyard-stage" id="lanyardStage">
+            <!-- Continuous Flexible Woven Lanyard Canvas (Rendered via Verlet Rope Physics) -->
+            <canvas id="lanyardCanvas" class="lanyard-canvas" aria-hidden="true"></canvas>
+
+            <!-- Unified Clip + 3D Badge Assembly (Locked to Rope Tip) -->
+            <div class="badge-assembly" id="badgeAssembly">
+              <!-- Realistic Metallic Lobster Clasp & Keyring -->
+              <div class="lanyard-clip" aria-hidden="true">
+                <div class="clip-swivel"></div>
+                <div class="clip-ring"></div>
+                <div class="clip-clasp"></div>
+              </div>
+
+              <!-- Draggable, 3D Inertia & Flip ID Card -->
+              <div
+                class="id-badge-3d"
+                id="interactiveIdCard"
+                role="button"
+                tabindex="0"
+                aria-label="Interactive Developer ID Badge"
+              >
+                <div class="id-badge-inner" id="idBadgeInner">
+                  <!-- FRONT FACE -->
+                  <div class="id-face id-face-front">
+                    <div class="id-glare" id="idGlareFront"></div>
+                    <div class="badge-slot" aria-hidden="true"></div>
+
+                    <div class="badge-top-bar">
+                      <span class="badge-org">DEV // PASS</span>
+                      <span class="badge-year">2026</span>
+                    </div>
+
+                    <div class="badge-photo-frame">
+                      <img src="portrait.jpg" alt="Jomari Jumawan ID Photo" class="badge-photo" draggable="false" />
+                    </div>
+
+                    <div class="badge-identity">
+                      <h3 class="badge-name">JOMARI JUMAWAN</h3>
+                      <p class="badge-title">Computer Engineer &bull; Software Dev</p>
+                      <div class="badge-status">
+                        <span class="status-dot"></span>
+                        <span>AVAILABLE FOR ROLES</span>
+                      </div>
+                    </div>
+
+                    <div class="badge-footer">
+                      <div class="barcode-bars" aria-hidden="true"></div>
+                      <span class="badge-serial">ID-NO // RMDLLA-0026</span>
+                    </div>
+                  </div>
+
+                  <!-- BACK FACE -->
+                  <div class="id-face id-face-back">
+                    <div class="id-glare" id="idGlareBack"></div>
+                    <div class="badge-slot" aria-hidden="true"></div>
+
+                    <div class="badge-magstripe" aria-hidden="true"></div>
+
+                    <div class="badge-back-body">
+                      <p class="back-heading">DEVELOPER CREDENTIALS</p>
+
+                      <div class="back-spec-list">
+                        <div class="back-spec-row">
+                          <span class="spec-key">ALMA MATER</span>
+                          <span class="spec-val">PLSP &mdash; BS Computer Eng.</span>
+                        </div>
+                        <div class="back-spec-row">
+                          <span class="spec-key">AWARD</span>
+                          <span class="spec-val">Best Design Project</span>
+                        </div>
+                        <div class="back-spec-row">
+                          <span class="spec-key">CORE STACK</span>
+                          <span class="spec-val">Python, JS, SQL, Apps Script</span>
+                        </div>
+                        <div class="back-spec-row">
+                          <span class="spec-key">LOCATION</span>
+                          <span class="spec-val">San Pablo City, Laguna, PH</span>
+                        </div>
+                      </div>
+
+                      <div class="back-signature-box">
+                        <span class="sig-label">AUTHORIZED SIGNATURE</span>
+                        <svg class="mini-sig-svg" viewBox="60 40 245 165" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                          <g transform="skewX(-12) translate(32, 0)">
+                            <path
+                              d="M 108 62 C 84 85, 76 112, 86 122 C 95 130, 106 118, 107 62 C 107 105, 107 148, 104 176 C 101 196, 86 198, 78 186 C 70 172, 82 138, 114 114 C 122 108, 128 106, 124 116 C 118 128, 126 134, 134 126 C 140 120, 138 110, 130 112 C 138 114, 144 106, 146 108 C 147 116, 144 128, 143 132 C 146 120, 154 108, 158 108 C 161 116, 158 128, 157 132 C 160 120, 168 108, 172 108 C 175 116, 173 128, 178 130 C 184 132, 192 122, 193 114 C 184 112, 176 120, 178 128 C 180 134, 190 128, 194 116 C 194 126, 198 132, 204 128 C 210 124, 213 108, 212 102 C 210 98, 206 104, 210 110 C 215 116, 224 114, 232 102 C 230 116, 229 128, 235 130 C 242 132, 250 118, 255 102 C 252 116, 252 128, 260 128 C 267 128, 272 122, 275 116"
+                              stroke="currentColor"
+                              stroke-width="6"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                            <path
+                              d="M 180 62 C 168 48, 148 56, 150 72 C 152 88, 174 96, 178 120 C 184 152, 178 184, 154 186 C 134 188, 130 158, 146 130 C 160 106, 192 84, 216 64"
+                              stroke="currentColor"
+                              stroke-width="6"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                          </g>
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
   </section>
 
   <!-- Skills Section -->
@@ -374,14 +521,14 @@
           </div>
         </article>
 
-        <article class="project-card">
+        <article class="project-card" id="capstoneProject">
           <div class="project-header">
             <span class="project-type">Award-Winning Capstone</span>
           </div>
           <h3>Automated Monitoring System</h3>
           <p>
             Designed an automated hardware-software monitoring prototype for Computer Engineering thesis research, 
-            awarded Best Paper and Best Design Project.
+            awarded Best Design Project.
           </p>
           <div class="tags">
             <span>Computer Engineering</span>

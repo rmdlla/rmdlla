@@ -331,7 +331,7 @@ body {
   transform: translateY(-1px);
 }
 
-/* Split Hero Section (Radnaabazar-inspired + Vertical ID Portrait) */
+/* Split Hero Section */
 .hero {
   position: relative;
   min-height: 92vh;
@@ -341,7 +341,6 @@ body {
   overflow: hidden;
 }
 
-/* Subtle Architectural Grid Background */
 .hero-grid-bg {
   position: absolute;
   inset: 0;
@@ -425,6 +424,7 @@ body {
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 10px var(--accent);
+  flex-shrink: 0;
 }
 
 .hero-bio {
@@ -498,7 +498,7 @@ body {
   height: 18px;
 }
 
-/* Right Side: Vertical ID-Card Portrait Frame */
+/* Right Side of Hero: Vertical ID-Card Portrait Frame */
 .hero-right {
   display: flex;
   justify-content: center;
@@ -612,6 +612,485 @@ body {
   white-space: nowrap;
 }
 
+/* =========================================================
+   ABOUT ME SECTION (Centered Title | Left Summary + Education | Right Elastic Drop-In Lanyard ID)
+   ========================================================= */
+.about-section {
+  overflow-x: clip;
+}
+
+.about-split {
+  display: grid;
+  grid-template-columns: 1.18fr 0.82fr;
+  gap: 2.75rem;
+  align-items: start;
+}
+
+.about-left {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  padding-top: 1.5rem;
+}
+
+.about-summary-card,
+.education-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.85rem;
+  transition: border-color 0.25s ease, background-color 0.35s ease;
+}
+
+.about-summary-card:hover,
+.education-card:hover {
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.about-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  color: var(--text-muted);
+  font-size: 0.98rem;
+  line-height: 1.72;
+}
+
+.about-summary-card strong {
+  color: var(--text);
+}
+
+.edu-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.edu-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--tag-bg);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.edu-icon-box svg {
+  width: 22px;
+  height: 22px;
+}
+
+.edu-label {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  margin-bottom: 0.2rem;
+}
+
+.edu-degree {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 0.2rem;
+}
+
+.edu-school {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.edu-award-box {
+  padding: 1rem 1.15rem;
+  border-radius: 12px;
+  background: var(--tag-bg);
+  border: 1px solid var(--border);
+}
+
+.award-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 0.45rem;
+}
+
+.award-badge svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.award-desc {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.award-desc strong {
+  color: var(--text);
+}
+
+.inline-project-link {
+  display: inline-block;
+  margin-left: 0.4rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--accent);
+  transition: opacity 0.2s ease;
+}
+
+.inline-project-link:hover {
+  opacity: 0.8;
+}
+
+/* Realistic Cloth-Rope Physics Lanyard + 3D Badge */
+.about-right {
+  display: flex;
+  justify-content: center;
+}
+
+.lanyard-stage {
+  position: relative;
+  width: 360px;
+  height: 590px;
+  perspective: 1200px;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: visible;
+}
+
+.lanyard-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Unified Assembly: Clip + ID Card stay 100% locked together */
+.badge-assembly {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 280px;
+  transform-origin: 140px 8px;
+  will-change: transform;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.lanyard-clip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: -11px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.clip-swivel {
+  width: 14px;
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #6b7280, #e5e7eb, #6b7280);
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
+
+.clip-ring {
+  width: 20px;
+  height: 13px;
+  margin-top: -2px;
+  border: 2.5px solid #9ca3af;
+  border-radius: 999px;
+}
+
+.clip-clasp {
+  width: 24px;
+  height: 20px;
+  margin-top: -3px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #f3f4f6 0%, #9ca3af 50%, #4b5563 100%);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.id-badge-3d {
+  width: 280px;
+  height: 410px;
+  cursor: grab;
+  outline: none;
+  touch-action: none;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.id-badge-3d:active {
+  cursor: grabbing;
+}
+
+.id-badge-3d:focus-visible .id-face {
+  box-shadow: 0 0 0 3px var(--accent), 0 24px 48px rgba(0, 0, 0, 0.55);
+}
+
+.id-badge-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.id-badge-3d.is-flipped .id-badge-inner {
+  transform: rotateY(180deg);
+}
+
+.id-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: var(--card);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 24px 48px -12px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 var(--glass-top-edge);
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 1.15rem 1.1rem;
+}
+
+.id-face-back {
+  transform: rotateY(180deg);
+  padding: 0;
+}
+
+/* Holographic Sheen Overlay */
+.id-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(56, 189, 248, 0.1) 38%,
+    transparent 70%
+  );
+}
+
+.id-badge-3d:hover .id-glare {
+  opacity: 1;
+}
+
+.badge-slot {
+  width: 44px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  margin: 0.15rem auto 0.75rem;
+}
+
+.id-face-back .badge-slot {
+  margin-top: 1.15rem;
+}
+
+.badge-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  margin-bottom: 0.75rem;
+}
+
+.badge-photo-frame {
+  width: 126px;
+  height: 146px;
+  margin: 0 auto 0.9rem;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+.badge-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 28%;
+  transform: scale(1.28);
+  display: block;
+}
+
+.badge-identity {
+  text-align: center;
+  margin-bottom: auto;
+}
+
+.badge-name {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  margin-bottom: 0.15rem;
+}
+
+.badge-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-bottom: 0.65rem;
+}
+
+.badge-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: var(--tag-bg);
+  border: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  color: var(--text);
+}
+
+.badge-footer {
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.barcode-bars {
+  width: 82%;
+  height: 22px;
+  opacity: 0.65;
+  background: repeating-linear-gradient(
+    to right,
+    var(--text) 0px,
+    var(--text) 2px,
+    transparent 2px,
+    transparent 5px,
+    var(--text) 5px,
+    var(--text) 6px,
+    transparent 6px,
+    transparent 10px,
+    var(--text) 10px,
+    var(--text) 13px,
+    transparent 13px,
+    transparent 16px
+  );
+}
+
+.badge-serial {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+/* Back Face of Interactive ID */
+.badge-magstripe {
+  width: 100%;
+  height: 34px;
+  background: #090a0d;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.9rem;
+}
+
+.badge-back-body {
+  padding: 0 1.2rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.back-heading {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  margin-bottom: 0.75rem;
+}
+
+.back-spec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: auto;
+}
+
+.back-spec-row {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.45rem;
+}
+
+.spec-key {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.spec-val {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.back-signature-box {
+  margin-top: 0.75rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 10px;
+  background: var(--tag-bg);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sig-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.56rem;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.mini-sig-svg {
+  width: 82px;
+  height: auto;
+  color: var(--text);
+}
+
 /* Shared Buttons & Sections */
 .hero-actions,
 .contact-actions {
@@ -666,27 +1145,8 @@ body {
 
 .section-title {
   font-size: 1.75rem;
-  margin-bottom: 2rem;
+  margin-bottom: 2.25rem;
   text-align: center;
-}
-
-/* About */
-.about-card {
-  max-width: 760px;
-  margin: 0 auto;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 2rem;
-  color: var(--text-muted);
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  transition: background-color 0.35s ease, border-color 0.35s ease;
-}
-
-.about-card strong {
-  color: var(--text);
 }
 
 /* Skills & Projects Grids */
@@ -833,10 +1293,14 @@ body {
 
 /* Responsive Tablet & Mobile */
 @media (max-width: 860px) {
-  .hero-split {
+  .hero-split,
+  .about-split {
     grid-template-columns: 1fr;
-    text-align: center;
     gap: 2.5rem;
+  }
+
+  .hero-split {
+    text-align: center;
   }
 
   .hero-left {
@@ -848,6 +1312,10 @@ body {
 
   .hero-cta-row {
     justify-content: center;
+  }
+
+  .about-left {
+    padding-top: 0;
   }
 }
 
