@@ -329,11 +329,11 @@ Floating Pop-Up Window: PLANT-TECH 3D Greenhouse Viewer
   pointer-events: auto;
 }
 
-/* Pop-Up Window Container (Keeps You Inside the Portfolio) */
+/* Pop-Up Window Container */
 .planttech-window {
   position: relative;
-  width: min(1040px, 94vw);
-  height: min(680px, 84vh);
+  width: min(1140px, 95vw);
+  height: min(720px, 88vh);
   border-radius: 24px;
   overflow: hidden;
   display: flex;
@@ -398,7 +398,8 @@ Floating Pop-Up Window: PLANT-TECH 3D Greenhouse Viewer
 .pt-window-actions {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .pt-hud-btn {
@@ -423,6 +424,12 @@ Floating Pop-Up Window: PLANT-TECH 3D Greenhouse Viewer
   background: rgba(56, 189, 248, 0.12);
 }
 
+.pt-hud-btn.is-active {
+  border-color: #22c55e;
+  color: #86efac;
+  background: rgba(22, 163, 74, 0.22);
+}
+
 .pt-hud-close {
   border-color: rgba(248, 113, 113, 0.35);
   color: #fca5a5;
@@ -444,6 +451,12 @@ Floating Pop-Up Window: PLANT-TECH 3D Greenhouse Viewer
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  overflow: hidden;
+  transition: background 0.55s ease;
+}
+
+.pt-canvas-stage.is-daylight {
+  background: radial-gradient(circle at 50% 35%, #1e3a5f 0%, #0f172a 100%);
 }
 
 .pt-canvas-stage:active {
@@ -454,6 +467,139 @@ Floating Pop-Up Window: PLANT-TECH 3D Greenhouse Viewer
   display: block;
   width: 100% !important;
   height: 100% !important;
+}
+
+/* Weather / Environment Preset Pill Bar (Upper-Left of Stage) */
+.pt-env-bar {
+  position: absolute;
+  top: 0.85rem;
+  left: 0.95rem;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.3rem 0.42rem;
+  border-radius: 9999px;
+  background: rgba(15, 20, 32, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+}
+
+.pt-env-pill {
+  padding: 0.25rem 0.62rem;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.66rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pt-env-pill:hover {
+  color: #f8fafc;
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.pt-env-pill.is-selected {
+  background: rgba(2, 132, 199, 0.36);
+  border-color: #38bdf8;
+  color: #e0f2fe;
+}
+
+/* Upper-Right Floating Smartphone App Shortcut Button */
+.pt-phone-fab {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.95rem;
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 9999px;
+  border: 1.5px solid #22c55e;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(8px);
+  color: #f8fafc;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.pt-phone-fab:hover {
+  transform: translateY(-2px);
+  background: rgba(22, 163, 74, 0.28);
+}
+
+.pt-phone-fab-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #ffffff;
+}
+
+/* Click-to-Inspect 3D Hardware Hotspot Card (Bottom-Left) */
+.pt-hotspot-card {
+  position: absolute;
+  bottom: 3rem;
+  left: 0.95rem;
+  z-index: 17;
+  width: min(315px, 88vw);
+  padding: 0.82rem 0.95rem;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(10px);
+  color: #f8fafc;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px);
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+}
+
+.pt-hotspot-card.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.pt-hotspot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.pt-hotspot-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #38bdf8;
+}
+
+.pt-hotspot-close {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.pt-hotspot-desc {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: #cbd5e1;
 }
 
 /* Bottom Navigation Hint Pill */
@@ -495,16 +641,16 @@ Floating Pop-Up Window: PLANT-TECH 3D Greenhouse Viewer
 
 /*
 =====================================================
-Interactive PLANT-TECH Control Panel Close-Up Overlay
+Interactive PLANT-TECH Control Panel Close-Up Overlay (Left Side)
 =====================================================
 */
 .pt-ctrl-drawer {
   position: absolute;
   top: 50%;
-  right: 1.5rem;
-  transform: translateY(-50%) translateX(24px);
+  left: 1.25rem;
+  transform: translateY(-50%) translateX(-24px);
   z-index: 20;
-  width: min(365px, 92vw);
+  width: min(355px, 92vw);
   max-height: calc(100% - 2rem);
   overflow-y: auto;
   padding: 1.05rem 1.2rem 1.15rem;
@@ -540,7 +686,6 @@ Interactive PLANT-TECH Control Panel Close-Up Overlay
   margin-bottom: 0.6rem;
 }
 
-/* Authentic Framed "PLANT TECH" Placard */
 .pt-placard-title {
   padding: 0.2rem 0.75rem;
   background: #ffffff;
@@ -576,7 +721,6 @@ Interactive PLANT-TECH Control Panel Close-Up Overlay
   color: #ffffff;
 }
 
-/* 20x4 Blue Backlit Character LCD Module */
 .pt-lcd-bezel {
   padding: 7px;
   border-radius: 8px;
@@ -611,7 +755,6 @@ Interactive PLANT-TECH Control Panel Close-Up Overlay
   white-space: pre;
 }
 
-/* 5-Dots Dice Control Layout (Left: LCD/SET, Center: AUTO/MANUAL Toggle, Right: UP/DOWN) */
 .pt-dice-grid {
   display: grid;
   grid-template-columns: 1fr 1.1fr 1fr;
@@ -647,7 +790,6 @@ Interactive PLANT-TECH Control Panel Close-Up Overlay
   white-space: nowrap;
 }
 
-/* Realistic Tactile Black Pushbutton with Hex Nut Base */
 .pt-tactile-btn {
   position: relative;
   width: 34px;
@@ -669,7 +811,6 @@ Interactive PLANT-TECH Control Panel Close-Up Overlay
     0 2px 4px rgba(0, 0, 0, 0.45);
 }
 
-/* Center Metal Bat-Handle Toggle Switch (Fixed Pivot & Containment) */
 .pt-toggle-unit {
   display: flex;
   flex-direction: column;
@@ -724,7 +865,6 @@ Interactive PLANT-TECH Control Panel Close-Up Overlay
   transform: translate(-50%, -8%);
 }
 
-/* Manual Actuator Switch Bank Below the 5-Dot Dice Controls */
 .pt-manual-bank {
   margin-top: 0.8rem;
   padding-top: 0.65rem;
@@ -812,13 +952,604 @@ Interactive PLANT-TECH Control Panel Close-Up Overlay
   .pt-ctrl-drawer {
     top: auto;
     bottom: 0.75rem;
-    right: 50%;
-    transform: translateX(50%) translateY(20px);
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
     width: min(350px, 94vw);
     padding: 0.85rem 0.95rem;
   }
 
   .pt-ctrl-drawer.is-open {
-    transform: translateX(50%) translateY(0);
+    transform: translateX(-50%) translateY(0);
   }
+}
+
+/*
+=====================================================
+Interactive Smartphone & PLANT TECH Mobile App (Upper-Right)
+=====================================================
+*/
+.pt-phone-drawer {
+  position: absolute;
+  top: 50%;
+  right: 1.25rem;
+  transform: translateY(-50%) translateX(28px);
+  z-index: 22;
+  width: 288px;
+  height: min(555px, calc(100% - 2.2rem));
+  padding: 10px;
+  border-radius: 34px;
+  background: linear-gradient(145deg, #1e293b 0%, #090d16 100%);
+  border: 2.5px solid #475569;
+  box-shadow:
+    0 26px 65px rgba(0, 0, 0, 0.85),
+    inset 0 0 0 2px #0f172a;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.3s ease,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.3s ease;
+}
+
+.pt-phone-drawer.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(-50%) translateX(0);
+}
+
+.pt-phone-notch {
+  width: 92px;
+  height: 14px;
+  margin: 0 auto 6px;
+  border-radius: 999px;
+  background: #020617;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pt-phone-camera {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #1e3a8a;
+}
+
+.pt-phone-screen {
+  position: relative;
+  flex: 1;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #ffffff;
+  color: #0f172a;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Status Bar inside Phone */
+.pt-phone-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.26rem 0.75rem;
+  background: #111827;
+  color: #f8fafc;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  z-index: 25;
+}
+
+.pt-phone-close-x {
+  background: none;
+  border: none;
+  color: #fca5a5;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 0.82rem;
+  line-height: 1;
+}
+
+/* Realistic Incoming SMS Push Notification Banner inside Phone Emulator */
+.pt-sms-banner {
+  position: absolute;
+  top: 28px;
+  left: 8px;
+  right: 8px;
+  z-index: 40;
+  padding: 0.58rem 0.68rem;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.96);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.68);
+  color: #f8fafc;
+  cursor: pointer;
+  transform: translateY(-145%);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pt-sms-banner.is-shown {
+  transform: translateY(0);
+}
+
+.pt-sms-banner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+  font-size: 0.62rem;
+  color: #94a3b8;
+}
+
+.pt-sms-app-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  font-weight: 700;
+  color: #4ade80;
+}
+
+.pt-sms-chat-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: #22c55e;
+  color: #052e16;
+  font-size: 0.58rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pt-sms-banner-body {
+  font-size: 0.66rem;
+  line-height: 1.38;
+  color: #e2e8f0;
+}
+
+.pt-sms-banner-tap {
+  margin-top: 0.22rem;
+  font-size: 0.58rem;
+  color: #38bdf8;
+  font-weight: 600;
+}
+
+/* Phone Home Launcher Screen (Before Opening Plant Tech App) */
+.pt-phone-launcher {
+  flex: 1;
+  background: linear-gradient(165deg, #064e3b 0%, #0f172a 55%, #1e3a8a 100%);
+  padding: 1.35rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  color: #f8fafc;
+}
+
+.pt-launcher-clock {
+  text-align: center;
+  margin-top: 0.35rem;
+}
+
+.pt-launcher-time {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.pt-launcher-date {
+  font-size: 0.72rem;
+  color: #cbd5e1;
+}
+
+.pt-launcher-dock-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+}
+
+.pt-app-icon-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.42rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #ffffff;
+  transition: transform 0.2s ease;
+}
+
+.pt-app-icon-btn:hover {
+  transform: scale(1.07);
+}
+
+.pt-app-icon-tile {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 2px solid #bbf7d0;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pt-app-icon-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pt-msg-icon-tile {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #22c55e, #15803d);
+  border: 2px solid #bbf7d0;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.75rem;
+  position: relative;
+}
+
+.pt-msg-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pt-app-icon-name {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+.pt-launcher-hint {
+  font-size: 0.66rem;
+  color: #94a3b8;
+  text-align: center;
+}
+
+/* PLANT TECH App Screens */
+.pt-app-shell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: #f8fafc;
+  overflow-y: auto;
+}
+
+/* Authentic Green App Top Bar */
+.pt-app-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.75rem;
+  background: #65a30d;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.pt-app-back-btn {
+  padding: 0.16rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(0, 0, 0, 0.18);
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* App Home Menu with Plant Tech.jpeg Logo */
+.pt-app-home {
+  flex: 1;
+  padding: 1rem 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%);
+}
+
+.pt-app-home-logo {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #ffffff;
+  border: 2.5px solid #365314;
+  box-shadow: 0 8px 20px rgba(21, 128, 61, 0.18);
+}
+
+.pt-app-home-sub {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 0.15rem;
+}
+
+.pt-app-menu-btn {
+  width: 100%;
+  padding: 0.72rem 1rem;
+  border-radius: 12px;
+  border: 2px solid #16a34a;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(22, 163, 74, 0.12);
+  transition: all 0.18s ease;
+}
+
+.pt-app-menu-btn:hover {
+  background: #16a34a;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* Sub-Header Row: GSM: OK | Sig: slider | AUTOMATIC [switch] MANUAL */
+.pt-app-telemetry-strip {
+  padding: 0.42rem 0.65rem;
+  background: #f1f5f9;
+  border-bottom: 1px solid #cbd5e1;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.pt-app-gsm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.32rem;
+}
+
+.pt-sig-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.pt-sig-track {
+  position: relative;
+  width: 54px;
+  height: 4px;
+  border-radius: 999px;
+  background: #94a3b8;
+}
+
+.pt-sig-thumb {
+  position: absolute;
+  top: 50%;
+  left: 72%;
+  transform: translate(-50%, -50%);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #06b6d4;
+}
+
+.pt-app-mode-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-size: 0.64rem;
+  font-weight: 800;
+}
+
+.pt-app-pill-switch {
+  position: relative;
+  width: 34px;
+  height: 18px;
+  border-radius: 999px;
+  border: none;
+  background: #86efac;
+  cursor: pointer;
+  padding: 0;
+}
+
+.pt-app-pill-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #16a34a;
+  transition: transform 0.2s ease;
+}
+
+.pt-app-pill-switch.is-manual .pt-app-pill-knob {
+  transform: translateX(16px);
+}
+
+/* Stacked Sensor Readouts (Monitoring & Control Panel Screens) */
+.pt-app-sensor-stack {
+  flex: 1;
+  padding: 0.52rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 0.32rem;
+  background: #ffffff;
+}
+
+.pt-app-sensor-item {
+  text-align: center;
+  padding: 0.26rem 0.35rem;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.pt-app-value-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.pt-app-big-num {
+  font-size: 1.44rem;
+  font-weight: 800;
+  color: #090d16;
+  line-height: 1.1;
+}
+
+.pt-app-big-unit {
+  font-size: 0.76rem;
+  font-weight: 800;
+  vertical-align: super;
+}
+
+.pt-app-sensor-caption {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #334155;
+  margin-top: 0.1rem;
+}
+
+/* + and - Target Adjustment Buttons on App Control Panel Screen */
+.pt-app-step-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1.5px solid #16a34a;
+  background: #dcfce7;
+  color: #14532d;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pt-app-step-btn:hover {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+/* Manual Screen Inside App */
+.pt-app-manual-list {
+  flex: 1;
+  padding: 0.6rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.42rem;
+  background: #ffffff;
+}
+
+.pt-app-manual-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.46rem 0.65rem;
+  border-radius: 10px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.pt-app-onoff-btn {
+  padding: 0.26rem 0.72rem;
+  border-radius: 999px;
+  border: 1.5px solid #64748b;
+  background: #e2e8f0;
+  color: #334155;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.66rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pt-app-onoff-btn.is-on {
+  background: #16a34a;
+  border-color: #15803d;
+  color: #ffffff;
+}
+
+.pt-app-sms-btn {
+  width: 100%;
+  padding: 0.56rem 0.75rem;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+}
+
+.pt-app-sms-btn:hover {
+  filter: brightness(1.08);
+}
+
+/* SMS Messages Thread Screen inside Phone Emulator */
+.pt-sms-thread {
+  flex: 1;
+  padding: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  overflow-y: auto;
+  background: #f1f5f9;
+}
+
+.pt-sms-bubble {
+  padding: 0.55rem 0.68rem;
+  border-radius: 12px 12px 12px 4px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  font-size: 0.68rem;
+  line-height: 1.42;
+  color: #0f172a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.pt-sms-bubble-meta {
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: #16a34a;
+  margin-bottom: 0.2rem;
+}
+
+.pt-phone-homebar {
+  width: 84px;
+  height: 4px;
+  margin: 6px auto 0;
+  border-radius: 999px;
+  background: #64748b;
 }
