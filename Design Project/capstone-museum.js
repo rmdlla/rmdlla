@@ -60,13 +60,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /**
  * PLANT-TECH Smart Greenhouse 3D Pop-Up Museum
- * - Realistic 360-degree highland farm environment with sculpted multi-ridge mountain range,
- *   undulating terrain, procedural PBR grass/rock/bark textures, 1,400+ wind-swaying 3D grass blades,
- *   organic multi-canopy trees, atmospheric Mie/Rayleigh sky shader, sun halo, and starry night mode
- * - Authentic PLANT TECH Control Panel (20x4 Blue LCD, 5-dot dice buttons, AUTO/MANUAL toggle,
- *   and dedicated Lights, Fan, Water Pump, Humidifier controls)
- * - Mini-fountain sprinkler nozzles mounted along both plant bed irrigation pipes
- * - Interactive Companion Smartphone & Plant Tech Mobile App (using Design Project/Plant Tech.jpeg)
+ * - Selectable 3D Crop Profiles (Pechay/Lettuce, Cherry Tomatoes, Strawberries) with auto-threshold presets
+ * - Real-Time Closed-Loop Physics Simulation (dynamic temperature, humidity, soil evaporation/irrigation,
+ *   and live MPPT solar charging / battery SoC telemetry)
+ * - Upgraded Ultrasonic Fogger Unit with glowing piezo misting chamber & dense volumetric vapor plume
+ * - Detailed Solar Power & Battery Enclosure Interior (30A MPPT Solar Charge Controller,
+ *   Pure Sine Wave Power Inverter, 12V 100Ah Deep-Cycle Battery, DIN-Rail DC Breakers & Hinged Door)
+ * - Guided 4-Stage Automated Live Demo Walkthrough + X-Ray System Architecture Mode
+ * - Authentic PLANT TECH Control Panel & Companion Smartphone App (Design Project/Plant Tech.jpeg)
  */
 async function createPlantTechMuseum() {
   const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js");
@@ -88,6 +89,10 @@ async function createPlantTechMuseum() {
           <span class="pt-hud-sub">&bull; Interactive 3D Simulation (4.0m &times; 2.0m)</span>
         </div>
         <div class="pt-window-actions">
+          <button type="button" class="pt-hud-btn" id="ptRunDemoBtn" style="border-color: rgba(52, 211, 153, 0.55); background: rgba(16, 185, 129, 0.18);">Run Live Demo</button>
+          <button type="button" class="pt-hud-btn" id="ptXrayBtn">X-Ray Wiring</button>
+          <button type="button" class="pt-hud-btn" id="ptSolarBoxBtn">Open Solar Box</button>
+          <button type="button" class="pt-hud-btn" id="ptSoundBtn">Sound: Off</button>
           <button type="button" class="pt-hud-btn" id="ptControlPanelBtn">Control Panel</button>
           <button type="button" class="pt-hud-btn" id="ptMobileAppBtn">Mobile App</button>
           <button type="button" class="pt-hud-btn" id="ptInteriorViewBtn">Enter Interior</button>
@@ -98,6 +103,23 @@ async function createPlantTechMuseum() {
       </div>
 
       <div class="pt-canvas-stage" id="ptCanvasStage">
+        <!-- Guided Live Demo Narration Banner -->
+        <div id="ptDemoBanner" style="display:none; position:absolute; top:96px; left:50%; transform:translateX(-50%); z-index:18; max-width:min(540px, 90%); padding:10px 16px; border-radius:12px; background:rgba(15, 23, 42, 0.9); border:1px solid rgba(52, 211, 153, 0.5); color:#f8fafc; backdrop-filter:blur(10px); box-shadow:0 12px 30px rgba(0,0,0,0.45); font-size:0.82rem; line-height:1.42; text-align:center;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:3px;">
+            <span id="ptDemoStepTag" style="font-size:0.68rem; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:#34d399;">LIVE DEMO &bull; STEP 1/4</span>
+            <button type="button" id="ptStopDemoBtn" style="background:none; border:none; color:#94a3b8; font-size:0.75rem; font-weight:700; cursor:pointer; padding:0;">Stop &times;</button>
+          </div>
+          <div id="ptDemoStepText">Initializing closed-loop IoT demonstration...</div>
+        </div>
+
+        <!-- X-Ray Wiring Legend Badge -->
+        <div id="ptXrayLegend" style="display:none; position:absolute; bottom:46px; right:16px; z-index:15; padding:8px 12px; border-radius:10px; background:rgba(15, 23, 42, 0.88); border:1px solid rgba(56, 189, 248, 0.4); color:#e2e8f0; backdrop-filter:blur(8px); font-size:0.72rem; line-height:1.5;">
+          <div style="font-weight:700; color:#f8fafc; margin-bottom:2px;">System Architecture Flow</div>
+          <div><span style="color:#facc15;">&#9679;</span> Solar &rarr; Controller &rarr; 12V Battery &rarr; Inverter</div>
+          <div><span style="color:#38bdf8;">&#9679;</span> Sensor Telemetry (DHT22 / LDR / Soil)</div>
+          <div><span style="color:#34d399;">&#9679;</span> Relay Actuator Control Lines</div>
+        </div>
+
         <!-- Weather / Environment Simulation Presets (Upper-Left) -->
         <div class="pt-env-bar" id="ptEnvBar">
           <button type="button" class="pt-env-pill is-selected" data-env="default">Golden Hour</button>
@@ -105,6 +127,13 @@ async function createPlantTechMuseum() {
           <button type="button" class="pt-env-pill" data-env="hot">Hot 36&deg;C</button>
           <button type="button" class="pt-env-pill" data-env="dry">Dry Soil</button>
           <button type="button" class="pt-env-pill" data-env="night">Nighttime</button>
+        </div>
+
+        <!-- Crop Species Selector Bar (Below Weather Bar) -->
+        <div class="pt-env-bar" id="ptCropBar" style="top: 52px;">
+          <button type="button" class="pt-env-pill is-selected" data-crop="lettuce">Pechay / Lettuce</button>
+          <button type="button" class="pt-env-pill" data-crop="tomato">Cherry Tomatoes</button>
+          <button type="button" class="pt-env-pill" data-crop="strawberry">Strawberries</button>
         </div>
 
         <!-- Upper-Right Smartphone App Shortcut Button -->
@@ -188,14 +217,14 @@ async function createPlantTechMuseum() {
                 <span class="pt-actuator-led"></span>
               </button>
               <button type="button" class="pt-actuator-btn" id="ptActHumidifierBtn" data-actuator="humidifier">
-                <span>HUMIDIFIER</span>
+                <span>FOGGER</span>
                 <span class="pt-actuator-led"></span>
               </button>
             </div>
           </div>
 
           <p class="pt-ctrl-hint" id="ptCtrlHint">
-            Press <strong>LCD</strong> to edit thresholds &bull; Flip to <strong>MANUAL</strong> to test actuators directly
+            Switch crops above or press <strong>LCD</strong> to edit thresholds &bull; Sensors drift &amp; recover in real time
           </p>
         </aside>
 
@@ -262,7 +291,7 @@ async function createPlantTechMuseum() {
         </aside>
 
         <div class="pt-hud-bottom">
-          Click green Control Box or Mobile App &bull; Switch weather presets &bull; Drag to explore 360&deg; scenery
+          Switch crops &bull; Click Solar Box for MPPT/Battery/Inverter &bull; Watch closed-loop sensors auto-stabilize
         </div>
       </div>
     </div>
@@ -271,6 +300,16 @@ async function createPlantTechMuseum() {
 
   const windowEl = backdrop.querySelector(".planttech-window");
   const stage = backdrop.querySelector("#ptCanvasStage");
+  const runDemoBtn = backdrop.querySelector("#ptRunDemoBtn");
+  const xrayBtn = backdrop.querySelector("#ptXrayBtn");
+  const solarBoxBtn = backdrop.querySelector("#ptSolarBoxBtn");
+  const soundBtn = backdrop.querySelector("#ptSoundBtn");
+  const demoBanner = backdrop.querySelector("#ptDemoBanner");
+  const demoStepTag = backdrop.querySelector("#ptDemoStepTag");
+  const demoStepText = backdrop.querySelector("#ptDemoStepText");
+  const stopDemoBtn = backdrop.querySelector("#ptStopDemoBtn");
+  const xrayLegend = backdrop.querySelector("#ptXrayLegend");
+
   const controlPanelBtn = backdrop.querySelector("#ptControlPanelBtn");
   const mobileAppBtn = backdrop.querySelector("#ptMobileAppBtn");
   const phoneFab = backdrop.querySelector("#ptPhoneFab");
@@ -280,6 +319,7 @@ async function createPlantTechMuseum() {
   const closeBtn = backdrop.querySelector("#ptCloseModalBtn");
 
   const envBar = backdrop.querySelector("#ptEnvBar");
+  const cropBar = backdrop.querySelector("#ptCropBar");
   const hotspotCard = backdrop.querySelector("#ptHotspotCard");
   const hotspotTitle = backdrop.querySelector("#ptHotspotTitle");
   const hotspotDesc = backdrop.querySelector("#ptHotspotDesc");
@@ -321,12 +361,73 @@ async function createPlantTechMuseum() {
   const smsBannerBodyEl = backdrop.querySelector("#ptSmsBannerBody");
 
   // Prevent pointer/wheel events on UI overlays from reaching the 3D canvas stage
-  [ctrlDrawer, phoneDrawer, envBar, hotspotCard, phoneFab].forEach((el) => {
+  [ctrlDrawer, phoneDrawer, envBar, cropBar, hotspotCard, phoneFab, demoBanner, xrayLegend].forEach((el) => {
     ["pointerdown", "pointermove", "pointerup", "click", "wheel"].forEach((evtName) => {
       el.addEventListener(evtName, (e) => {
         e.stopPropagation();
       });
     });
+  });
+
+  // =========================================================
+  // Synthesized Web Audio Engine (Muted by Default, Zero Assets)
+  // =========================================================
+  let soundEnabled = false;
+  let audioCtx = null;
+
+  function ensureAudioContext() {
+    if (!audioCtx) {
+      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextCtor) audioCtx = new AudioContextCtor();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
+  function playClickSound(freq = 680) {
+    if (!soundEnabled) return;
+    ensureAudioContext();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(190, now + 0.045);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.055);
+  }
+
+  function playSmsChime() {
+    if (!soundEnabled) return;
+    ensureAudioContext();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    [880, 1174.66].forEach((noteFreq, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      const t0 = now + idx * 0.11;
+      osc.frequency.setValueAtTime(noteFreq, t0);
+      gain.gain.setValueAtTime(0.07, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.25);
+    });
+  }
+
+  soundBtn.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? "Sound: On" : "Sound: Off";
+    soundBtn.classList.toggle("is-active", soundEnabled);
+    if (soundEnabled) playClickSound(820);
   });
 
   // =========================================================
@@ -363,7 +464,6 @@ async function createPlantTechMuseum() {
     return val;
   }
 
-  // Procedural Realistic Grass & Earth Texture
   function createGrassTextures() {
     const size = 512;
     const colorCanvas = document.createElement("canvas");
@@ -386,13 +486,9 @@ async function createPlantTechMuseum() {
         const n2 = hash2D(x * 1.3, y * 1.3);
         const blade = Math.sin(x * 0.55 + n1 * 6.0) * 0.5 + 0.5;
 
-        const r = Math.round(44 + n1 * 38 + n2 * 14);
-        const g = Math.round(88 + n1 * 56 + blade * 18);
-        const b = Math.round(34 + n1 * 22 + n2 * 8);
-
-        cImg.data[idx] = r;
-        cImg.data[idx + 1] = g;
-        cImg.data[idx + 2] = b;
+        cImg.data[idx] = Math.round(44 + n1 * 38 + n2 * 14);
+        cImg.data[idx + 1] = Math.round(88 + n1 * 56 + blade * 18);
+        cImg.data[idx + 2] = Math.round(34 + n1 * 22 + n2 * 8);
         cImg.data[idx + 3] = 255;
 
         const bumpVal = Math.round(90 + n1 * 95 + blade * 55);
@@ -418,7 +514,6 @@ async function createPlantTechMuseum() {
     return { map, bumpMap };
   }
 
-  // Procedural Crushed Gravel Texture
   function createGravelTexture() {
     const size = 256;
     const canvas = document.createElement("canvas");
@@ -447,7 +542,6 @@ async function createPlantTechMuseum() {
     return tex;
   }
 
-  // Procedural Mountain Rock & Forested Slope Texture
   function createMountainTexture() {
     const size = 512;
     const canvas = document.createElement("canvas");
@@ -457,7 +551,7 @@ async function createPlantTechMuseum() {
     const img = ctx.createImageData(size, size);
 
     for (let y = 0; y < size; y++) {
-      const elev = 1.0 - y / size; // 0 at base, 1 at summit
+      const elev = 1.0 - y / size;
       for (let x = 0; x < size; x++) {
         const idx = (y * size + x) * 4;
         const ridge = fbm2D(x * 0.05, y * 0.07, 4);
@@ -465,17 +559,14 @@ async function createPlantTechMuseum() {
 
         let r, g, b;
         if (elev + ridge * 0.22 > 0.78) {
-          // Misty highland peak / mineral rock cap
           r = 165 + ridge * 45 + crag * 15;
           g = 178 + ridge * 42 + crag * 15;
           b = 192 + ridge * 38 + crag * 15;
         } else if (elev + ridge * 0.18 > 0.44) {
-          // Exposed volcanic slate & mossy rock face
           r = 68 + ridge * 42 + crag * 14;
           g = 86 + ridge * 44 + crag * 14;
           b = 84 + ridge * 36 + crag * 14;
         } else {
-          // Dense tropical mountain forest base
           r = 34 + ridge * 32 + crag * 10;
           g = 68 + ridge * 48 + crag * 12;
           b = 46 + ridge * 26 + crag * 10;
@@ -496,29 +587,54 @@ async function createPlantTechMuseum() {
   }
 
   // =========================================================
-  // Control Panel & Companion App Shared Hardware Telemetry
+  // Crop Profiles & Shared Hardware Telemetry
   // =========================================================
+  const cropProfiles = {
+    lettuce: {
+      name: "Pechay / Lettuce",
+      thresholds: { temp: 29.0, humidity: 75, moisture: 55, light: 50 },
+      note: "Leafy greens prefer cool 24–29°C air & steady 55%+ soil moisture."
+    },
+    tomato: {
+      name: "Cherry Tomatoes",
+      thresholds: { temp: 31.0, humidity: 68, moisture: 45, light: 65 },
+      note: "Fruiting vines thrive in warmer 26–31°C light with moderate moisture."
+    },
+    strawberry: {
+      name: "Strawberries",
+      thresholds: { temp: 26.5, humidity: 78, moisture: 60, light: 55 },
+      note: "Cool-climate berries need crisp 21–26.5°C air & high 78% fogger humidity."
+    }
+  };
+
   const systemState = {
+    cropType: "lettuce",
+    envPreset: "default",
     mode: "AUTO",
     gsmStatus: "OK",
     gsmSignal: 1,
     sensors: {
-      temp: 32.2,
+      temp: 31.4,
       humidity: 71,
-      moisture: 35,
+      moisture: 48,
       light: 99
     },
     thresholds: {
-      temp: 30.0,
+      temp: 29.0,
       humidity: 75,
-      moisture: 40,
+      moisture: 55,
       light: 50
     },
     draftThresholds: {
-      temp: 30.0,
+      temp: 29.0,
       humidity: 75,
-      moisture: 40,
+      moisture: 55,
       light: 50
+    },
+    power: {
+      pvWatts: 162,
+      batVolts: 13.4,
+      batSoc: 88
     },
     lcdPage: 0,
     savedFlashUntil: 0,
@@ -532,7 +648,7 @@ async function createPlantTechMuseum() {
     smsHistory: [
       {
         time: "System Boot",
-        text: "PLANT-TECH GSM Module initialized (Sig: 1, Status: OK). Ready for telemetry & SMS alerts."
+        text: "PLANT-TECH GSM Module initialized (Sig: 1, Status: OK). Closed-loop physics & telemetry active."
       }
     ]
   };
@@ -561,16 +677,33 @@ async function createPlantTechMuseum() {
     return `${m}/${d}/${y}`;
   }
 
+  // Hysteresis-aware closed-loop actuator controller so relays don't chatter rapidly
+  const autoRelayState = {
+    lights: false,
+    fan: false,
+    pump: false,
+    humidifier: false
+  };
+
   function getActiveActuators() {
     if (systemState.mode === "MANUAL") {
       return { ...systemState.manualActuators };
     }
-    return {
-      lights: systemState.sensors.light < systemState.thresholds.light,
-      fan: systemState.sensors.temp > systemState.thresholds.temp,
-      pump: systemState.sensors.moisture < systemState.thresholds.moisture,
-      humidifier: systemState.sensors.humidity < systemState.thresholds.humidity
-    };
+
+    // Hysteresis bands prevent rapid ON/OFF flickering around the setpoint
+    if (systemState.sensors.light < systemState.thresholds.light - 2) autoRelayState.lights = true;
+    else if (systemState.sensors.light > systemState.thresholds.light + 3) autoRelayState.lights = false;
+
+    if (systemState.sensors.temp > systemState.thresholds.temp + 0.3) autoRelayState.fan = true;
+    else if (systemState.sensors.temp < systemState.thresholds.temp - 0.8) autoRelayState.fan = false;
+
+    if (systemState.sensors.moisture < systemState.thresholds.moisture - 2) autoRelayState.pump = true;
+    else if (systemState.sensors.moisture > systemState.thresholds.moisture + 4) autoRelayState.pump = false;
+
+    if (systemState.sensors.humidity < systemState.thresholds.humidity - 2) autoRelayState.humidifier = true;
+    else if (systemState.sensors.humidity > systemState.thresholds.humidity + 3) autoRelayState.humidifier = false;
+
+    return { ...autoRelayState };
   }
 
   let smsHideTimer = null;
@@ -581,6 +714,7 @@ async function createPlantTechMuseum() {
 
     smsBannerBodyEl.textContent = text;
     smsBannerEl.classList.add("is-shown");
+    playSmsChime();
 
     if (smsHideTimer) clearTimeout(smsHideTimer);
     smsHideTimer = setTimeout(() => {
@@ -603,9 +737,10 @@ async function createPlantTechMuseum() {
     const isManual = systemState.mode === "MANUAL";
     toggleModeBtn.classList.toggle("is-manual", isManual);
     toggleLever3d.rotation.x = isManual ? 0.35 : -0.35;
+    playClickSound(isManual ? 540 : 760);
 
     if (isManual) {
-      ctrlHintEl.innerHTML = `<strong>MANUAL MODE:</strong> Tap <strong>LIGHTS</strong>, <strong>FAN</strong>, <strong>WATER PUMP</strong>, or <strong>HUMIDIFIER</strong>`;
+      ctrlHintEl.innerHTML = `<strong>MANUAL MODE:</strong> Tap <strong>LIGHTS</strong>, <strong>FAN</strong>, <strong>WATER PUMP</strong>, or <strong>FOGGER</strong>`;
     } else {
       ctrlHintEl.innerHTML = `<strong>AUTO MODE:</strong> Actuators respond automatically to your saved LCD thresholds`;
     }
@@ -620,7 +755,6 @@ async function createPlantTechMuseum() {
     actuatorModeTag.textContent = systemState.mode === "MANUAL" ? "MANUAL OVERRIDE" : "AUTO DRIVEN";
   }
 
-  // Dynamic Texture for the 3D Control Box LCD on the Greenhouse
   const lcd3dCanvas = document.createElement("canvas");
   lcd3dCanvas.width = 256;
   lcd3dCanvas.height = 160;
@@ -655,14 +789,14 @@ async function createPlantTechMuseum() {
       const timeStr = formatTimeString(true);
       const modeStr = systemState.mode === "AUTO" ? "A/M:AUTO" : "A/M:MAN ";
       const line1 = `${timeStr}  ${modeStr}`;
-      const line2 = `GSM:${systemState.gsmStatus}    Sig:${systemState.gsmSignal}`;
+      const line2 = `GSM:${systemState.gsmStatus}  BAT:${Math.round(systemState.power.batSoc)}%`;
       const line3 = `T:${systemState.sensors.temp.toFixed(2)}*C H:${Math.round(systemState.sensors.humidity)}%`;
       const line4 = `M:${Math.round(systemState.sensors.moisture)}%     L:${Math.round(systemState.sensors.light)}%`;
 
       plainLines = [line1, line2, line3, line4];
       rowsHtml = `
         <div class="pt-lcd-row"><span>${timeStr}</span><span>${modeStr}</span></div>
-        <div class="pt-lcd-row"><span>GSM:${systemState.gsmStatus}</span><span>Sig:${systemState.gsmSignal}</span></div>
+        <div class="pt-lcd-row"><span>GSM:${systemState.gsmStatus}</span><span>BAT:${Math.round(systemState.power.batSoc)}%</span></div>
         <div class="pt-lcd-row"><span>T:${systemState.sensors.temp.toFixed(2)}*C</span><span>H:${Math.round(systemState.sensors.humidity)}%</span></div>
         <div class="pt-lcd-row"><span>M:${Math.round(systemState.sensors.moisture)}%</span><span>L:${Math.round(systemState.sensors.light)}%</span></div>
       `;
@@ -698,7 +832,7 @@ async function createPlantTechMuseum() {
     return `
       <div class="pt-app-telemetry-strip">
         <div class="pt-app-gsm-row">
-          <span>GSM: ${systemState.gsmStatus}</span>
+          <span>GSM: ${systemState.gsmStatus} &bull; Bat ${Math.round(systemState.power.batSoc)}%</span>
           <span class="pt-sig-bar">
             <span>Sig:</span>
             <span class="pt-sig-track"><span class="pt-sig-thumb"></span></span>
@@ -735,7 +869,7 @@ async function createPlantTechMuseum() {
       appBodyEl.innerHTML = `
         <div class="pt-app-home">
           <img src="${LOGO_PATH}" alt="Plant Tech Emblem" class="pt-app-home-logo" />
-          <div class="pt-app-home-sub">Smart Greenhouse IoT Controller</div>
+          <div class="pt-app-home-sub">${cropProfiles[systemState.cropType].name} Profile</div>
           <button type="button" class="pt-app-menu-btn" data-app-goto="monitoring">Monitoring</button>
           <button type="button" class="pt-app-menu-btn" data-app-goto="control">Control Panel</button>
           <button type="button" class="pt-app-menu-btn" data-app-goto="manual">Manual</button>
@@ -743,6 +877,7 @@ async function createPlantTechMuseum() {
       `;
       appBodyEl.querySelectorAll("[data-app-goto]").forEach((btn) => {
         btn.addEventListener("click", () => {
+          playClickSound(640);
           systemState.appScreen = btn.dataset.appGoto;
           renderMobileApp();
         });
@@ -825,6 +960,7 @@ async function createPlantTechMuseum() {
 
       appBodyEl.querySelectorAll(".pt-app-step-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
+          playClickSound(600);
           const key = btn.dataset.thKey;
           const dir = Number(btn.dataset.thDir);
           const step = key === "temp" ? 0.5 : 1;
@@ -843,7 +979,7 @@ async function createPlantTechMuseum() {
         { key: "fan", name: "Fan" },
         { key: "lights", name: "Lights" },
         { key: "pump", name: "Water Pump" },
-        { key: "humidifier", name: "Humidifier" }
+        { key: "humidifier", name: "Fogger" }
       ];
       appBodyEl.innerHTML = `
         ${buildAppTelemetryStripHtml()}
@@ -866,6 +1002,7 @@ async function createPlantTechMuseum() {
 
       appBodyEl.querySelectorAll("[data-app-act]").forEach((btn) => {
         btn.addEventListener("click", () => {
+          playClickSound(700);
           const key = btn.dataset.appAct;
           if (systemState.mode !== "MANUAL") {
             setSystemMode("MANUAL");
@@ -880,10 +1017,10 @@ async function createPlantTechMuseum() {
         sendSmsBtn.addEventListener("click", () => {
           const act = getActiveActuators();
           const smsMsg =
-            `PLANT-TECH Live Data (${systemState.mode}): ` +
+            `PLANT-TECH [${cropProfiles[systemState.cropType].name}] (${systemState.mode}): ` +
             `Temp ${systemState.sensors.temp.toFixed(1)}°C, Hum ${Math.round(systemState.sensors.humidity)}%, ` +
             `Light ${Math.round(systemState.sensors.light)}%, Moisture ${Math.round(systemState.sensors.moisture)}%. ` +
-            `Fan:${act.fan ? "ON" : "OFF"}, Lights:${act.lights ? "ON" : "OFF"}, Pump:${act.pump ? "ON" : "OFF"}, Hum:${act.humidifier ? "ON" : "OFF"}.`;
+            `Fan:${act.fan ? "ON" : "OFF"}, Lights:${act.lights ? "ON" : "OFF"}, Pump:${act.pump ? "ON" : "OFF"}, Fogger:${act.humidifier ? "ON" : "OFF"}.`;
           triggerIncomingSms(smsMsg);
         });
       }
@@ -899,20 +1036,23 @@ async function createPlantTechMuseum() {
 
   function syncAllInterfaces() {
     renderLcdDisplay();
-    renderMobileApp();
+    if (phoneDrawerOpen) renderMobileApp();
   }
 
   launchAppBtn.addEventListener("click", () => {
+    playClickSound(640);
     systemState.appScreen = "home";
     renderMobileApp();
   });
 
   launchMessagesBtn.addEventListener("click", () => {
+    playClickSound(640);
     systemState.appScreen = "messages";
     renderMobileApp();
   });
 
   appNavBtn.addEventListener("click", () => {
+    playClickSound(580);
     if (systemState.appScreen === "home" || systemState.appScreen === "messages") {
       systemState.appScreen = "launcher";
     } else {
@@ -944,9 +1084,6 @@ async function createPlantTechMuseum() {
   renderer.toneMappingExposure = 1.06;
   stage.appendChild(renderer.domElement);
 
-  // =========================================================
-  // Smooth 360-Degree Exterior & Walk-Inside Orbit Controls
-  // =========================================================
   const defaultLookTarget = new THREE.Vector3(0.22, 1.12, 0.0);
   const currentLookTarget = defaultLookTarget.clone();
   const desiredLookTarget = defaultLookTarget.clone();
@@ -972,7 +1109,7 @@ async function createPlantTechMuseum() {
   let lastPointer = { x: 0, y: 0 };
 
   // =========================================================
-  // Realistic Atmospheric Sky Shader, Sun Halo, Sculpted Mountains & Farm
+  // Atmospheric Sky Shader, Sun Halo, Sculpted Mountains & Farm
   // =========================================================
   const skyUniforms = {
     topColor: { value: new THREE.Color(0x1e3a8a) },
@@ -1016,12 +1153,10 @@ async function createPlantTechMuseum() {
         vec3 col = mix(horizonColor, midColor, smoothstep(0.0, 0.24, h));
         col = mix(col, topColor, smoothstep(0.20, 0.82, h));
 
-        // Mie atmospheric sun glow & crisp solar disc
         float sunAmt = max(dot(dir, normalize(sunDirection)), 0.0);
         col += sunColor * pow(sunAmt, 8.0) * 0.28;
         col += sunColor * pow(sunAmt, 160.0) * 0.95;
 
-        // Subtle stars at night
         if (starIntensity > 0.01 && dir.y > 0.08) {
           float s = hash(floor(dir * 260.0));
           if (s > 0.9965) {
@@ -1037,7 +1172,6 @@ async function createPlantTechMuseum() {
   const skyDome = new THREE.Mesh(new THREE.SphereGeometry(95, 36, 24), skyDomeMat);
   scene.add(skyDome);
 
-  // Outdoor Natural Lighting
   const hemiLight = new THREE.HemisphereLight(0xfde68a, 0x264631, 1.35);
   scene.add(hemiLight);
 
@@ -1058,7 +1192,6 @@ async function createPlantTechMuseum() {
   rimLight.position.set(10, 7, 11);
   scene.add(rimLight);
 
-  // Interior Warm Grow Point Light
   const interiorGrowLight = new THREE.PointLight(0xfde047, 1.6, 5.5);
   interiorGrowLight.position.set(0, 1.85, 0);
   scene.add(interiorGrowLight);
@@ -1099,7 +1232,6 @@ async function createPlantTechMuseum() {
   meadowMesh.receiveShadow = true;
   sceneryGroup.add(meadowMesh);
 
-  // Crushed Gravel Courtyard + Raised Stone Curb Border
   const gravelTex = createGravelTexture();
   const gravelMat = new THREE.MeshStandardMaterial({
     map: gravelTex,
@@ -1123,7 +1255,6 @@ async function createPlantTechMuseum() {
   curbSouth.receiveShadow = true;
   sceneryGroup.add(curbSouth);
 
-  // Natural Flagstone Stepping Path Leading to the Front Door
   const stoneMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.82 });
   for (let i = 0; i < 6; i++) {
     const sz = 2.28 + i * 0.48;
@@ -1135,9 +1266,7 @@ async function createPlantTechMuseum() {
     sceneryGroup.add(stepStone);
   }
 
-  // =========================================================
-  // Sculpted Multi-Ridge Mountain Range (Organic Displaced Ridges)
-  // =========================================================
+  // Sculpted Multi-Ridge Mountain Range
   const mountainTex = createMountainTexture();
   const mountainMat = new THREE.MeshStandardMaterial({
     map: mountainTex,
@@ -1159,7 +1288,7 @@ async function createPlantTechMuseum() {
       const y = pos.getY(i);
       let z = pos.getZ(i);
 
-      const normY = (y + height * 0.5) / height; // 0 at base, 1 at summit
+      const normY = (y + height * 0.5) / height;
       const angle = Math.atan2(z, x);
       const ridgeWave =
         Math.sin(angle * 5.0 + seedOffset) * 0.16 +
@@ -1171,7 +1300,6 @@ async function createPlantTechMuseum() {
       x *= disp;
       z *= disp;
 
-      // Craggy summit silhouette
       const summitY = y + ridgeWave * height * 0.14 * normY - (1.0 - taper) * 0.15;
       pos.setXYZ(i, x, summitY, z);
       uv.setXY(i, (angle / (Math.PI * 2) + 0.5) * 3.0, normY);
@@ -1182,7 +1310,7 @@ async function createPlantTechMuseum() {
     return mesh;
   }
 
-  const mountainRangeSpecs = [
+  [
     { x: -32, z: -48, r: 24, h: 22, seed: 1.2 },
     { x: -4, z: -54, r: 28, h: 27, seed: 3.7 },
     { x: 26, z: -49, r: 25, h: 23, seed: 5.4 },
@@ -1191,24 +1319,19 @@ async function createPlantTechMuseum() {
     { x: -46, z: 32, r: 24, h: 18, seed: 6.3 },
     { x: 46, z: 34, r: 25, h: 19, seed: 0.8 },
     { x: 4, z: 54, r: 28, h: 21, seed: 7.1 },
-    // Closer forested foothills
     { x: -20, z: -31, r: 15, h: 10.5, seed: 8.2 },
     { x: 12, z: -33, r: 16, h: 11.5, seed: 9.5 },
     { x: 32, z: -18, r: 14, h: 9.2, seed: 10.1 },
     { x: -31, z: 10, r: 15, h: 9.5, seed: 11.4 },
     { x: 29, z: 16, r: 14, h: 8.8, seed: 12.7 }
-  ];
-
-  mountainRangeSpecs.forEach((m) => {
+  ].forEach((m) => {
     const peak = createSculptedMountain(m.r, m.h, m.seed);
     peak.position.x = m.x;
     peak.position.z = m.z;
     sceneryGroup.add(peak);
   });
 
-  // =========================================================
-  // 1,400+ Instanced Wind-Swaying 3D Grass Blades Around Farm
-  // =========================================================
+  // 1,400+ Instanced Wind-Swaying 3D Grass Blades
   const grassBladeCount = 1450;
   const bladeGeo = new THREE.ConeGeometry(0.024, 0.22, 3);
   bladeGeo.translate(0, 0.11, 0);
@@ -1231,7 +1354,6 @@ async function createPlantTechMuseum() {
     const gx = (hash2D(attempt * 1.7, 3.1) - 0.5) * 28;
     const gz = (hash2D(7.3, attempt * 2.3) - 0.5) * 28;
 
-    // Keep grass off the gravel courtyard & stepping path
     if (gx > -2.1 && gx < 2.8 && gz > -2.8 && gz < 3.4) continue;
     if (Math.abs(gx) < 0.55 && gz >= 2.0 && gz <= 5.2) continue;
 
@@ -1256,9 +1378,7 @@ async function createPlantTechMuseum() {
   if (grassInstanced.instanceColor) grassInstanced.instanceColor.needsUpdate = true;
   sceneryGroup.add(grassInstanced);
 
-  // =========================================================
   // Organic Multi-Canopy Highland Trees & Wooden Split-Rail Fence
-  // =========================================================
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a2e1b, roughness: 0.92 });
   const canopyDeepMat = new THREE.MeshStandardMaterial({ color: 0x1b4332, roughness: 0.82 });
   const canopyMidMat = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.78 });
@@ -1270,7 +1390,6 @@ async function createPlantTechMuseum() {
     tree.position.set(tx, groundY, tz);
     tree.scale.setScalar(scale);
 
-    // Tapered trunk + primary limbs
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.22, 1.55, 9), trunkMat);
     trunk.position.y = 0.77;
     trunk.castShadow = true;
@@ -1288,16 +1407,14 @@ async function createPlantTechMuseum() {
       tree.add(limb);
     });
 
-    // Layered multi-cluster leaf crown
-    const clusters = [
+    [
       [0, 2.15, 0, 0.82, canopyMidMat],
       [-0.52, 1.82, 0.28, 0.64, canopyDeepMat],
       [0.54, 1.86, -0.22, 0.66, canopySunMat],
       [0.12, 1.85, 0.52, 0.62, canopyMidMat],
       [-0.18, 1.92, -0.48, 0.6, canopyDeepMat],
       [0.15, 2.48, 0.08, 0.55, canopySunMat]
-    ];
-    clusters.forEach(([cx, cy, cz, cr, mat]) => {
+    ].forEach(([cx, cy, cz, cr, mat]) => {
       const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(cr, 1), mat);
       puff.position.set(cx, cy, cz);
       puff.scale.set(1.12, 0.85, 1.08);
@@ -1324,7 +1441,6 @@ async function createPlantTechMuseum() {
     [10.8, -8.1, 1.42]
   ].forEach(([tx, tz, sc]) => createOrganicTree(tx, tz, sc));
 
-  // Rustic Wooden Split-Rail Farm Fence
   const fenceWoodMat = new THREE.MeshStandardMaterial({ color: 0x6b3e26, roughness: 0.9 });
   const fenceB = 5.4;
   for (let fp = -fenceB; fp <= fenceB; fp += 1.8) {
@@ -1340,7 +1456,6 @@ async function createPlantTechMuseum() {
       sceneryGroup.add(post);
     });
   }
-  // Horizontal Top & Mid Rails
   const backRailTop = new THREE.Mesh(new THREE.BoxGeometry(fenceB * 2, 0.045, 0.045), fenceWoodMat);
   backRailTop.position.set(0, 0.58, -fenceB);
   sceneryGroup.add(backRailTop);
@@ -1353,7 +1468,6 @@ async function createPlantTechMuseum() {
   rightRailTop.position.set(fenceB, 0.58, 0);
   sceneryGroup.add(rightRailTop);
 
-  // Soft Volumetric-Style Drifting Clouds
   const cloudMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     roughness: 0.95,
@@ -1533,7 +1647,7 @@ async function createPlantTechMuseum() {
   doorLatchLever.position.set(-leafW + 0.068, leafH * 0.5, 0.038);
   doorPivot.add(doorLatchLever);
 
-  // Translucent Blue Polycarbonate Side, Front, Back & Roof Panels
+  // Translucent Blue Polycarbonate Panels
   const sideWallGeo = new THREE.PlaneGeometry(L, eaveH);
   const leftWall = new THREE.Mesh(sideWallGeo, glassPanelMat);
   leftWall.position.set(-W / 2, eaveH / 2, 0);
@@ -1660,8 +1774,8 @@ async function createPlantTechMuseum() {
   toggleLever3d.rotation.x = -0.35;
   controlBoxGroup.add(toggleLever3d);
 
-  // Control Panel Button & Toggle Handlers
   btnLcd.addEventListener("click", () => {
+    playClickSound(680);
     systemState.lcdPage = (systemState.lcdPage + 1) % lcdPages.length;
     const activePage = lcdPages[systemState.lcdPage];
     if (activePage.key !== "main") {
@@ -1674,6 +1788,7 @@ async function createPlantTechMuseum() {
   });
 
   btnUp.addEventListener("click", () => {
+    playClickSound(740);
     const page = lcdPages[systemState.lcdPage];
     if (page.key !== "main") {
       const next = Math.min(page.max, +(systemState.draftThresholds[page.key] + page.step).toFixed(2));
@@ -1683,6 +1798,7 @@ async function createPlantTechMuseum() {
   });
 
   btnDown.addEventListener("click", () => {
+    playClickSound(600);
     const page = lcdPages[systemState.lcdPage];
     if (page.key !== "main") {
       const next = Math.max(page.min, +(systemState.draftThresholds[page.key] - page.step).toFixed(2));
@@ -1692,6 +1808,7 @@ async function createPlantTechMuseum() {
   });
 
   btnSet.addEventListener("click", () => {
+    playClickSound(860);
     const page = lcdPages[systemState.lcdPage];
     if (page.key !== "main") {
       systemState.thresholds[page.key] = systemState.draftThresholds[page.key];
@@ -1706,6 +1823,7 @@ async function createPlantTechMuseum() {
 
   Object.entries(actuatorButtons).forEach(([key, btnEl]) => {
     btnEl.addEventListener("click", () => {
+      playClickSound(700);
       if (systemState.mode !== "MANUAL") {
         setSystemMode("MANUAL");
       }
@@ -1715,61 +1833,176 @@ async function createPlantTechMuseum() {
   });
 
   // =========================================================
-  // Interior Crops, Soil Moisture Probes & Sensor Conduit Wiring
+  // Selectable Multi-Species 3D Crops (Pechay/Lettuce, Cherry Tomatoes, Strawberries)
   // =========================================================
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c5338, roughness: 0.85 });
   const soilMat = new THREE.MeshStandardMaterial({ color: 0x3b281c, roughness: 0.95 });
   const leafMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.65 });
   const darkLeafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 });
+  const tomatoRedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.28, metalness: 0.05 });
+  const tomatoGreenMat = new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.35 });
+  const strawberryRedMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.32 });
+  const blossomWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 });
+  const stakeWoodMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.88 });
   const pcbMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.45, metalness: 0.25 });
   const goldProbeMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.25 });
   const wireConduitMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
 
-  [-0.56, 0.56].forEach((bx) => {
-    const bedGroup = new THREE.Group();
-    bedGroup.position.set(bx, 0.04, 0.15);
+  const cropClusters = [];
+  const cropBedsContainer = new THREE.Group();
+  greenhouseGroup.add(cropBedsContainer);
 
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.34, 2.75), woodMat);
-    box.position.y = 0.17;
-    box.castShadow = true;
-    box.receiveShadow = true;
-    bedGroup.add(box);
+  function buildCropPlantMesh(type, idx) {
+    const plant = new THREE.Group();
 
-    const soil = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 2.66), soilMat);
-    soil.position.y = 0.33;
-    bedGroup.add(soil);
+    if (type === "lettuce") {
+      // Lush Pechay / Lettuce Rosette
+      for (let k = 0; k < 7; k++) {
+        const leaf = new THREE.Mesh(
+          new THREE.SphereGeometry(0.082, 10, 8),
+          (k + idx) % 2 === 0 ? leafMat : darkLeafMat
+        );
+        leaf.scale.set(1.15, 0.68, 1.15);
+        const ang = (k / 7) * Math.PI * 2;
+        const r = k < 5 ? 0.052 : 0.018;
+        leaf.position.set(Math.cos(ang) * r, k < 5 ? 0.025 : 0.055, Math.sin(ang) * r);
+        leaf.castShadow = true;
+        plant.add(leaf);
+      }
+    } else if (type === "tomato") {
+      // Staked Cherry Tomato Vine with Red & Green Tomato Clusters
+      const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.56, 7), stakeWoodMat);
+      stake.position.set(0.02, 0.28, 0);
+      stake.castShadow = true;
+      plant.add(stake);
 
-    for (let row = -1.05; row <= 1.05; row += 0.42) {
-      [-0.14, 0.14].forEach((col, idx) => {
-        const plant = new THREE.Group();
-        plant.position.set(col, 0.38, row);
-        for (let k = 0; k < 5; k++) {
-          const leaf = new THREE.Mesh(
-            new THREE.SphereGeometry(0.075, 10, 8),
-            (k + idx) % 2 === 0 ? leafMat : darkLeafMat
+      const mainStem = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.5, 7), darkLeafMat);
+      mainStem.position.set(0, 0.25, 0);
+      plant.add(mainStem);
+
+      for (let tier = 0; tier < 4; tier++) {
+        const ty = 0.12 + tier * 0.1;
+        const ang = tier * 1.65 + idx;
+        const branch = new THREE.Mesh(new THREE.SphereGeometry(0.075 - tier * 0.008, 9, 7), darkLeafMat);
+        branch.scale.set(1.3, 0.55, 1.1);
+        branch.position.set(Math.cos(ang) * 0.055, ty, Math.sin(ang) * 0.055);
+        branch.castShadow = true;
+        plant.add(branch);
+
+        // Hanging Cherry Tomatoes
+        if (tier >= 1) {
+          const fruit = new THREE.Mesh(
+            new THREE.SphereGeometry(0.022, 10, 8),
+            tier === 3 ? tomatoGreenMat : tomatoRedMat
           );
-          leaf.scale.set(1.1, 0.75, 1.1);
-          const ang = (k / 5) * Math.PI * 2;
-          leaf.position.set(Math.cos(ang) * 0.045, (k % 2) * 0.025, Math.sin(ang) * 0.045);
-          plant.add(leaf);
+          fruit.position.set(Math.cos(ang + 0.6) * 0.075, ty - 0.022, Math.sin(ang + 0.6) * 0.075);
+          plant.add(fruit);
         }
-        bedGroup.add(plant);
+      }
+    } else if (type === "strawberry") {
+      // Trailing Strawberry Bush with Red Berries & White Blossoms
+      for (let k = 0; k < 6; k++) {
+        const ang = (k / 6) * Math.PI * 2;
+        const frond = new THREE.Mesh(new THREE.SphereGeometry(0.068, 9, 7), darkLeafMat);
+        frond.scale.set(1.2, 0.48, 1.1);
+        frond.position.set(Math.cos(ang) * 0.06, 0.035 + (k % 2) * 0.015, Math.sin(ang) * 0.06);
+        frond.castShadow = true;
+        plant.add(frond);
+      }
+
+      // Hanging Strawberries
+      [0.4, 2.5, 4.4].forEach((bAng, bIdx) => {
+        const berry = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.034, 10), strawberryRedMat);
+        berry.rotation.x = Math.PI;
+        berry.position.set(Math.cos(bAng) * 0.095, 0.022, Math.sin(bAng) * 0.095);
+        plant.add(berry);
+
+        if (bIdx === 0) {
+          const flower = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.005, 8), blossomWhiteMat);
+          flower.position.set(Math.cos(bAng + 1.1) * 0.085, 0.055, Math.sin(bAng + 1.1) * 0.085);
+          plant.add(flower);
+        }
       });
     }
 
-    greenhouseGroup.add(bedGroup);
+    return plant;
+  }
 
-    const probe = new THREE.Group();
-    probe.position.set(bx, 0.42, 0.85);
-    const probeHead = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.055, 0.015), pcbMat);
-    probeHead.position.y = 0.03;
-    probe.add(probeHead);
-    [-0.01, 0.01].forEach((pxOff) => {
-      const fork = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.075, 0.006), goldProbeMat);
-      fork.position.set(pxOff, -0.025, 0);
-      probe.add(fork);
+  function rebuildCrops(cropType) {
+    while (cropBedsContainer.children.length > 0) {
+      cropBedsContainer.remove(cropBedsContainer.children[0]);
+    }
+    cropClusters.length = 0;
+
+    [-0.56, 0.56].forEach((bx) => {
+      const bedGroup = new THREE.Group();
+      bedGroup.position.set(bx, 0.04, 0.15);
+
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.34, 2.75), woodMat);
+      box.position.y = 0.17;
+      box.castShadow = true;
+      box.receiveShadow = true;
+      bedGroup.add(box);
+
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.06, 2.66), soilMat);
+      soil.position.y = 0.33;
+      bedGroup.add(soil);
+
+      for (let row = -1.05; row <= 1.05; row += 0.42) {
+        [-0.14, 0.14].forEach((col, idx) => {
+          const plant = buildCropPlantMesh(cropType, idx);
+          plant.position.set(col, 0.36, row);
+          bedGroup.add(plant);
+          cropClusters.push(plant);
+        });
+      }
+
+      cropBedsContainer.add(bedGroup);
+
+      const probe = new THREE.Group();
+      probe.position.set(bx, 0.42, 0.85);
+      const probeHead = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.055, 0.015), pcbMat);
+      probeHead.position.y = 0.03;
+      probe.add(probeHead);
+      [-0.01, 0.01].forEach((pxOff) => {
+        const fork = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.075, 0.006), goldProbeMat);
+        fork.position.set(pxOff, -0.025, 0);
+        probe.add(fork);
+      });
+      cropBedsContainer.add(probe);
     });
-    greenhouseGroup.add(probe);
+  }
+
+  rebuildCrops(systemState.cropType);
+
+  function selectCropSpecies(cropKey, notify = true) {
+    const profile = cropProfiles[cropKey];
+    if (!profile) return;
+    systemState.cropType = cropKey;
+
+    cropBar.querySelectorAll(".pt-env-pill").forEach((pill) => {
+      pill.classList.toggle("is-selected", pill.dataset.crop === cropKey);
+    });
+
+    Object.assign(systemState.thresholds, profile.thresholds);
+    Object.assign(systemState.draftThresholds, profile.thresholds);
+
+    rebuildCrops(cropKey);
+    ctrlHintEl.innerHTML = `<strong>${profile.name}:</strong> ${profile.note}`;
+    syncAllInterfaces();
+
+    if (notify) {
+      triggerIncomingSms(
+        `PLANT-TECH Crop Profile: Switched to ${profile.name} (Target ${profile.thresholds.temp}°C, Hum ${profile.thresholds.humidity}%, Moisture ${profile.thresholds.moisture}%).`
+      );
+    }
+  }
+
+  cropBar.querySelectorAll(".pt-env-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      playClickSound(720);
+      selectCropSpecies(pill.dataset.crop, true);
+    });
   });
 
   addStrut(new THREE.Vector3(-0.96, 1.56, 0), new THREE.Vector3(-0.96, 1.56, L / 2 - 0.04), 0.014, wireConduitMat);
@@ -1941,7 +2174,7 @@ async function createPlantTechMuseum() {
   });
 
   // =========================================================
-  // Corner Fog Humidifier Box with Mist Chimney Pipe
+  // Upgraded Ultrasonic Humidifier Fogger Unit & Dense Vapor Plume
   // =========================================================
   const humidifierGroup = new THREE.Group();
   humidifierGroup.position.set(0.68, 0.04, -L / 2 + 0.32);
@@ -1950,43 +2183,68 @@ async function createPlantTechMuseum() {
   const humBodyMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35, metalness: 0.15 });
   const humTrimMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 });
 
-  const humBox = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.48), humBodyMat);
-  humBox.position.y = 0.21;
+  // Lower Water Reservoir Basin
+  const humBox = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.48), humBodyMat);
+  humBox.position.y = 0.14;
   humBox.castShadow = true;
   humBox.receiveShadow = true;
   humidifierGroup.add(humBox);
 
-  const waterSight = new THREE.Mesh(
-    new THREE.BoxGeometry(0.015, 0.24, 0.14),
-    new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35 })
-  );
-  waterSight.position.set(-0.212, 0.21, 0);
-  humidifierGroup.add(waterSight);
+  // Translucent Illuminated Misting Chamber (shows swirling ultrasonic fog inside!)
+  const mistChamberMat = new THREE.MeshPhysicalMaterial({
+    color: 0x38bdf8,
+    emissive: 0x0284c7,
+    emissiveIntensity: 0.15,
+    transparent: true,
+    opacity: 0.45,
+    roughness: 0.15
+  });
+  const mistChamber = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.18, 0.44), mistChamberMat);
+  mistChamber.position.y = 0.37;
+  humidifierGroup.add(mistChamber);
 
-  const humCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.05, 18), humTrimMat);
-  humCollar.position.set(0, 0.44, 0.04);
-  humidifierGroup.add(humCollar);
+  // Twin Ultrasonic Piezo Fogger Discs inside the basin
+  const piezoMat = new THREE.MeshStandardMaterial({
+    color: 0xe2e8f0,
+    emissive: 0x38bdf8,
+    emissiveIntensity: 0.2,
+    metalness: 0.85,
+    roughness: 0.2
+  });
+  [-0.08, 0.08].forEach((pz) => {
+    const piezoDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.014, 16), piezoMat);
+    piezoDisc.position.set(0, 0.29, pz);
+    humidifierGroup.add(piezoDisc);
+  });
 
-  const humPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.62, 18), humBodyMat);
-  humPipe.position.set(0, 0.75, 0.04);
+  // Top Lid & Mist Output Chimney
+  const humLid = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.035, 0.49), humTrimMat);
+  humLid.position.y = 0.475;
+  humLid.castShadow = true;
+  humidifierGroup.add(humLid);
+
+  const humPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.062, 0.56, 18), humBodyMat);
+  humPipe.position.set(0, 0.76, 0.04);
   humPipe.castShadow = true;
   humidifierGroup.add(humPipe);
 
-  const humElbow = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.18, 18), humBodyMat);
-  humElbow.position.set(-0.04, 1.07, 0.09);
-  humElbow.rotation.x = 0.72;
-  humElbow.rotation.z = 0.32;
-  humidifierGroup.add(humElbow);
+  // Dual-Outlet T-Nozzle at Top of Fogger Chimney
+  const humHeadT = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.24, 18), humTrimMat);
+  humHeadT.position.set(-0.04, 1.05, 0.06);
+  humHeadT.rotation.z = Math.PI / 2;
+  humHeadT.rotation.y = 0.35;
+  humidifierGroup.add(humHeadT);
 
   const fogParticles = [];
   const fogMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.0, depthWrite: false });
 
-  for (let i = 0; i < 18; i++) {
-    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), fogMat.clone());
+  for (let i = 0; i < 36; i++) {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), fogMat.clone());
     puff.userData = {
-      phase: i / 18,
-      driftX: (Math.random() - 0.65) * 0.25,
-      driftY: (Math.random() - 0.3) * 0.15
+      phase: i / 36,
+      stream: i % 2 === 0 ? -1 : 1,
+      driftX: (Math.random() - 0.55) * 0.42,
+      driftY: (Math.random() - 0.45) * 0.24
     };
     humidifierGroup.add(puff);
     fogParticles.push(puff);
@@ -2066,13 +2324,17 @@ async function createPlantTechMuseum() {
   createSensorPair(-1);
   createSensorPair(1);
 
-  // Exterior Solar Power & Battery Enclosure (Right Side)
+  // =========================================================
+  // Exterior Solar Power & Detailed Battery/Inverter/Controller Cabinet
+  // =========================================================
   const solarUnit = new THREE.Group();
   solarUnit.position.set(W / 2 + 0.72, 0, 0.85);
   greenhouseGroup.add(solarUnit);
 
   const blackBoxMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55, metalness: 0.35 });
+  const cabinetInteriorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.25 });
 
+  // 4 Steel Support Legs
   [
     [-0.42, -0.52],
     [0.42, -0.52],
@@ -2085,21 +2347,251 @@ async function createPlantTechMuseum() {
     solarUnit.add(leg);
   });
 
-  const cabinet = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.64, 1.06), blackBoxMat);
-  cabinet.position.set(0, 0.52, 0);
-  cabinet.castShadow = true;
-  cabinet.receiveShadow = true;
-  solarUnit.add(cabinet);
+  // Hollow Open-Front Steel Enclosure
+  const cabW = 0.86;
+  const cabH = 0.64;
+  const cabD = 1.06;
+  const wallT = 0.025;
+  const cabCenterY = 0.52;
+
+  const cabBack = new THREE.Mesh(new THREE.BoxGeometry(cabW, cabH, wallT), blackBoxMat);
+  cabBack.position.set(0, cabCenterY, -cabD / 2 + wallT / 2);
+  cabBack.castShadow = true;
+  cabBack.receiveShadow = true;
+  solarUnit.add(cabBack);
+
+  const cabLeft = new THREE.Mesh(new THREE.BoxGeometry(wallT, cabH, cabD), blackBoxMat);
+  cabLeft.position.set(-cabW / 2 + wallT / 2, cabCenterY, 0);
+  cabLeft.castShadow = true;
+  solarUnit.add(cabLeft);
+
+  const cabRight = new THREE.Mesh(new THREE.BoxGeometry(wallT, cabH, cabD), blackBoxMat);
+  cabRight.position.set(cabW / 2 - wallT / 2, cabCenterY, 0);
+  cabRight.castShadow = true;
+  solarUnit.add(cabRight);
+
+  const cabTop = new THREE.Mesh(new THREE.BoxGeometry(cabW, wallT, cabD), blackBoxMat);
+  cabTop.position.set(0, cabCenterY + cabH / 2 - wallT / 2, 0);
+  cabTop.castShadow = true;
+  solarUnit.add(cabTop);
+
+  const cabBottom = new THREE.Mesh(new THREE.BoxGeometry(cabW, wallT, cabD), blackBoxMat);
+  cabBottom.position.set(0, cabCenterY - cabH / 2 + wallT / 2, 0);
+  cabBottom.receiveShadow = true;
+  solarUnit.add(cabBottom);
+
+  const backplate = new THREE.Mesh(new THREE.BoxGeometry(cabW - 0.08, cabH - 0.08, 0.015), cabinetInteriorMat);
+  backplate.position.set(0, cabCenterY, -cabD / 2 + 0.032);
+  solarUnit.add(backplate);
+
+  const cabinetLight = new THREE.PointLight(0xe0f2fe, 0.85, 1.4);
+  cabinetLight.position.set(0, cabCenterY + 0.22, 0.15);
+  solarUnit.add(cabinetLight);
+
+  // Hinged Front Access Door (+Z side)
+  const solarDoorPivot = new THREE.Group();
+  solarDoorPivot.position.set(cabW / 2 - 0.01, cabCenterY, cabD / 2);
+  solarUnit.add(solarDoorPivot);
+
+  const solarDoorPanel = new THREE.Mesh(new THREE.BoxGeometry(cabW, cabH, 0.022), blackBoxMat);
+  solarDoorPanel.position.set(-cabW / 2, 0, 0);
+  solarDoorPanel.castShadow = true;
+  solarDoorPivot.add(solarDoorPanel);
+
+  const solarDoorHandle = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.11, 0.028), chromeMat);
+  solarDoorHandle.position.set(-cabW + 0.07, 0, 0.02);
+  solarDoorPivot.add(solarDoorHandle);
 
   const solarLedMat = new THREE.MeshStandardMaterial({
     color: 0x22c55e,
     emissive: 0x22c55e,
     emissiveIntensity: 1.0
   });
-  const solarStatusLed = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 12), solarLedMat);
-  solarStatusLed.position.set(0, 0.66, 0.54);
-  solarUnit.add(solarStatusLed);
+  const solarStatusLed = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 12), solarLedMat);
+  solarStatusLed.position.set(-cabW / 2, 0.16, 0.018);
+  solarDoorPivot.add(solarStatusLed);
 
+  // INTERNAL COMPONENT 1: 12V 100Ah Deep-Cycle Solar Battery
+  const batteryGroup = new THREE.Group();
+  batteryGroup.position.set(0, 0.31, -0.08);
+  solarUnit.add(batteryGroup);
+
+  const batCaseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.2 });
+  const batLidMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.38 });
+  const redTermMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 });
+  const blkTermMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.35 });
+
+  const batBody = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.19, 0.28), batCaseMat);
+  batBody.castShadow = true;
+  batteryGroup.add(batBody);
+
+  const batTopLid = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.028, 0.29), batLidMat);
+  batTopLid.position.y = 0.105;
+  batteryGroup.add(batTopLid);
+
+  const batCanvas = document.createElement("canvas");
+  batCanvas.width = 256;
+  batCanvas.height = 96;
+  const bCtx = batCanvas.getContext("2d");
+  bCtx.fillStyle = "#0f172a";
+  bCtx.fillRect(0, 0, 256, 96);
+  bCtx.fillStyle = "#38bdf8";
+  bCtx.fillRect(0, 0, 256, 18);
+  bCtx.fillStyle = "#f8fafc";
+  bCtx.font = "bold 22px sans-serif";
+  bCtx.fillText("12V 100Ah LiFePO4", 18, 52);
+  bCtx.fillStyle = "#94a3b8";
+  bCtx.font = "15px monospace";
+  bCtx.fillText("SOLAR STORAGE BANK", 18, 76);
+  const batLabelTex = new THREE.CanvasTexture(batCanvas);
+  batLabelTex.colorSpace = THREE.SRGBColorSpace;
+
+  const batFrontSticker = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.36, 0.13),
+    new THREE.MeshBasicMaterial({ map: batLabelTex })
+  );
+  batFrontSticker.position.set(0, 0.0, 0.142);
+  batteryGroup.add(batFrontSticker);
+
+  const posPost = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.032, 12), redTermMat);
+  posPost.position.set(-0.16, 0.132, 0.06);
+  batteryGroup.add(posPost);
+
+  const negPost = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.032, 12), blkTermMat);
+  negPost.position.set(0.16, 0.132, 0.06);
+  batteryGroup.add(negPost);
+
+  // INTERNAL COMPONENT 2: Live MPPT Solar Charge Controller (Upper-Left)
+  const sccGroup = new THREE.Group();
+  sccGroup.position.set(-0.22, 0.65, -0.38);
+  solarUnit.add(sccGroup);
+
+  const sccBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.22, 0.24, 0.085),
+    new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.35, metalness: 0.3 })
+  );
+  sccBody.castShadow = true;
+  sccGroup.add(sccBody);
+
+  const sccCanvas = document.createElement("canvas");
+  sccCanvas.width = 160;
+  sccCanvas.height = 96;
+  const sccCtx = sccCanvas.getContext("2d");
+  const sccTex = new THREE.CanvasTexture(sccCanvas);
+  sccTex.colorSpace = THREE.SRGBColorSpace;
+
+  function updateMpptLcd() {
+    sccCtx.fillStyle = "#064e3b";
+    sccCtx.fillRect(0, 0, 160, 96);
+    sccCtx.fillStyle = "#6ee7b7";
+    sccCtx.font = "bold 17px monospace";
+    const pvStr = systemState.power.pvWatts > 0 ? `+${Math.round(systemState.power.pvWatts)}W` : "0W IDLE";
+    sccCtx.fillText(`MPPT ${pvStr}`, 10, 26);
+    sccCtx.fillText(`BAT:${systemState.power.batVolts.toFixed(1)}V`, 10, 54);
+    sccCtx.fillText(`SOC:${Math.round(systemState.power.batSoc)}%`, 10, 82);
+    sccTex.needsUpdate = true;
+  }
+  updateMpptLcd();
+
+  const sccLcd = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.14, 0.085),
+    new THREE.MeshBasicMaterial({ map: sccTex })
+  );
+  sccLcd.position.set(0, 0.035, 0.045);
+  sccGroup.add(sccLcd);
+
+  const sccGreenLed = new THREE.Mesh(
+    new THREE.SphereGeometry(0.008, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0x22c55e })
+  );
+  sccGreenLed.position.set(-0.04, -0.035, 0.045);
+  sccGroup.add(sccGreenLed);
+
+  const sccTermStrip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 0.032, 0.025),
+    new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.5 })
+  );
+  sccTermStrip.position.set(0, -0.095, 0.042);
+  sccGroup.add(sccTermStrip);
+
+  // INTERNAL COMPONENT 3: Pure Sine Wave Power Inverter (Upper-Right)
+  const invGroup = new THREE.Group();
+  invGroup.position.set(0.21, 0.65, -0.36);
+  solarUnit.add(invGroup);
+
+  const invChassis = new THREE.Mesh(
+    new THREE.BoxGeometry(0.25, 0.23, 0.13),
+    new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.35, metalness: 0.55 })
+  );
+  invChassis.castShadow = true;
+  invGroup.add(invChassis);
+
+  for (let fx = -0.09; fx <= 0.09; fx += 0.03) {
+    const fin = new THREE.Mesh(
+      new THREE.BoxGeometry(0.008, 0.19, 0.015),
+      new THREE.MeshStandardMaterial({ color: 0x7f1d1d, metalness: 0.6, roughness: 0.3 })
+    );
+    fin.position.set(fx, 0.01, 0.068);
+    invGroup.add(fin);
+  }
+
+  [-0.055, 0.055].forEach((sx) => {
+    const socket = new THREE.Mesh(
+      new THREE.BoxGeometry(0.055, 0.055, 0.014),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+    );
+    socket.position.set(sx, -0.055, 0.072);
+    invGroup.add(socket);
+  });
+
+  const invPowerLed = new THREE.Mesh(
+    new THREE.SphereGeometry(0.009, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0x4ade80 })
+  );
+  invPowerLed.position.set(0, 0.065, 0.076);
+  invGroup.add(invPowerLed);
+
+  // INTERNAL COMPONENT 4: DIN-Rail DC Circuit Breakers (Center)
+  const breakerBox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.11, 0.13, 0.065),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
+  );
+  breakerBox.position.set(0.0, 0.66, -0.4);
+  solarUnit.add(breakerBox);
+
+  [-0.022, 0.022].forEach((tx) => {
+    const toggle = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.032, 0.02), redTermMat);
+    toggle.position.set(tx, 0.66, -0.36);
+    solarUnit.add(toggle);
+  });
+
+  const redCableMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 });
+  const blkCableMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.45 });
+
+  function addInternalWire(points, mat) {
+    const curve = new THREE.CatmullRomCurve3(points);
+    const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.0085, 8, false), mat);
+    solarUnit.add(wire);
+  }
+
+  addInternalWire(
+    [new THREE.Vector3(-0.26, 0.54, -0.35), new THREE.Vector3(-0.26, 0.46, -0.12), new THREE.Vector3(-0.16, 0.44, -0.02)],
+    redCableMat
+  );
+  addInternalWire(
+    [new THREE.Vector3(-0.18, 0.54, -0.35), new THREE.Vector3(-0.04, 0.46, -0.12), new THREE.Vector3(0.16, 0.44, -0.02)],
+    blkCableMat
+  );
+  addInternalWire(
+    [new THREE.Vector3(-0.16, 0.44, -0.02), new THREE.Vector3(-0.03, 0.58, -0.36), new THREE.Vector3(0.16, 0.56, -0.32)],
+    redCableMat
+  );
+  addInternalWire(
+    [new THREE.Vector3(0.16, 0.44, -0.02), new THREE.Vector3(0.24, 0.52, -0.25), new THREE.Vector3(0.24, 0.56, -0.32)],
+    blkCableMat
+  );
+
+  // Top Photovoltaic Solar Panel Array
   const pvCanvas = document.createElement("canvas");
   pvCanvas.width = 512;
   pvCanvas.height = 512;
@@ -2142,14 +2634,146 @@ async function createPlantTechMuseum() {
   solarPanelGroup.add(panelCells);
 
   // =========================================================
-  // Weather / Environment Simulation Presets & Dynamic Sky Sync
+  // X-Ray System Architecture & Animated Signal Flow Lines
+  // =========================================================
+  const xrayGroup = new THREE.Group();
+  xrayGroup.visible = false;
+  greenhouseGroup.add(xrayGroup);
+
+  const xrayPulses = [];
+  const ctrlHubPt = new THREE.Vector3(-0.67, 1.08, L / 2 - 0.06);
+
+  function addSignalPath(points, colorHex, actuatorKey = null, speed = 0.65) {
+    const curve = new THREE.CatmullRomCurve3(points);
+    const tubeMat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.55
+    });
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.011, 8, false), tubeMat);
+    xrayGroup.add(tube);
+
+    const pulseMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const pulseDot = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 10), pulseMat);
+    xrayGroup.add(pulseDot);
+
+    xrayPulses.push({
+      curve,
+      tubeMat,
+      pulseDot,
+      actuatorKey,
+      speed,
+      offset: Math.random()
+    });
+  }
+
+  addSignalPath(
+    [
+      new THREE.Vector3(W / 2 + 0.72, 0.92, 0.85),
+      new THREE.Vector3(W / 2 + 0.5, 0.65, 0.48),
+      new THREE.Vector3(W / 2 + 0.72, 0.42, 0.78),
+      new THREE.Vector3(W / 2 + 0.92, 0.65, 0.52),
+      new THREE.Vector3(W / 2 - 0.05, 0.12, 0.85),
+      new THREE.Vector3(-0.92, 0.12, L / 2 - 0.06),
+      ctrlHubPt
+    ],
+    0xfacc15,
+    null,
+    0.52
+  );
+
+  addSignalPath(
+    [new THREE.Vector3(-0.94, 1.56, -0.32), new THREE.Vector3(-0.94, 1.56, L / 2 - 0.06), ctrlHubPt],
+    0x38bdf8,
+    null,
+    0.75
+  );
+  addSignalPath(
+    [new THREE.Vector3(0.94, 1.56, 0.32), new THREE.Vector3(0.94, 1.98, 0.32), new THREE.Vector3(-0.67, 1.98, L / 2 - 0.06), ctrlHubPt],
+    0x38bdf8,
+    null,
+    0.7
+  );
+  addSignalPath(
+    [new THREE.Vector3(-0.56, 0.46, 0.85), new THREE.Vector3(-0.67, 0.46, L / 2 - 0.06), ctrlHubPt],
+    0x38bdf8,
+    null,
+    0.8
+  );
+
+  addSignalPath(
+    [ctrlHubPt, new THREE.Vector3(-0.94, 1.44, L / 2 - 0.06), new THREE.Vector3(-0.94, 1.44, -L / 2 + 0.08), new THREE.Vector3(0, 1.44, -L / 2 + 0.08)],
+    0x34d399,
+    "fan",
+    0.9
+  );
+  addSignalPath(
+    [ctrlHubPt, new THREE.Vector3(-0.92, 0.25, L / 2 - 0.06), new THREE.Vector3(-0.92, 0.25, -L / 2 + 0.28), new THREE.Vector3(0, 0.45, -L / 2 + 0.28)],
+    0x34d399,
+    "pump",
+    0.85
+  );
+  addSignalPath(
+    [ctrlHubPt, new THREE.Vector3(0.68, 0.22, L / 2 - 0.06), new THREE.Vector3(0.68, 0.22, -L / 2 + 0.32)],
+    0x34d399,
+    "humidifier",
+    0.85
+  );
+  addSignalPath(
+    [ctrlHubPt, new THREE.Vector3(-0.67, 2.18, L / 2 - 0.06), new THREE.Vector3(0, 2.22, 0.78), new THREE.Vector3(0, 2.22, -0.78)],
+    0x34d399,
+    "lights",
+    0.8
+  );
+
+  let isXrayMode = false;
+  let solarDoorOpen = false;
+  let solarDoorAngle = 0;
+
+  function setSolarBoxState(openState) {
+    solarDoorOpen = openState;
+    solarBoxBtn.textContent = solarDoorOpen ? "Close Solar Box" : "Open Solar Box";
+    solarBoxBtn.classList.toggle("is-active", solarDoorOpen);
+  }
+
+  solarBoxBtn.addEventListener("click", () => {
+    playClickSound(620);
+    const next = !solarDoorOpen;
+    setSolarBoxState(next);
+    if (next) {
+      showHotspotInfo(
+        "Solar Power Cabinet Interior (MPPT + 12V LiFePO4 + Inverter)",
+        "Inside: 30A MPPT Solar Charge Controller with live PV watt/SoC readout, DIN-rail DC circuit breakers, 12V 100Ah deep-cycle battery bank, and Pure Sine Wave Power Inverter.",
+        new THREE.Vector3(W / 2 + 0.72, 0.56, 0.85),
+        { theta: 0.22, phi: 1.38, radius: 2.35 }
+      );
+    }
+  });
+
+  function setXrayMode(enabled) {
+    isXrayMode = enabled;
+    xrayGroup.visible = isXrayMode;
+    xrayLegend.style.display = isXrayMode ? "block" : "none";
+    xrayBtn.classList.toggle("is-active", isXrayMode);
+    glassPanelMat.opacity = isXrayMode ? 0.08 : 0.24;
+    if (isXrayMode) setSolarBoxState(true);
+  }
+
+  xrayBtn.addEventListener("click", () => {
+    playClickSound(720);
+    setXrayMode(!isXrayMode);
+  });
+
+  // =========================================================
+  // Weather / Environment Simulation Presets & Closed-Loop Physics
   // =========================================================
   const envPresets = {
     default: {
-      temp: 32.2,
-      humidity: 71,
-      moisture: 35,
+      temp: 30.8,
+      humidity: 70,
+      moisture: 48,
       light: 99,
+      pvWatts: 162,
       topSky: 0x1e3a8a,
       midSky: 0x60a5fa,
       horizonSky: 0xfdba74,
@@ -2163,10 +2787,11 @@ async function createPlantTechMuseum() {
       solarCharging: true
     },
     noon: {
-      temp: 31.0,
-      humidity: 68,
-      moisture: 58,
+      temp: 31.6,
+      humidity: 66,
+      moisture: 54,
       light: 98,
+      pvWatts: 195,
       topSky: 0x0284c7,
       midSky: 0x38bdf8,
       horizonSky: 0xbae6fd,
@@ -2184,6 +2809,7 @@ async function createPlantTechMuseum() {
       humidity: 52,
       moisture: 32,
       light: 95,
+      pvWatts: 185,
       topSky: 0x0369a1,
       midSky: 0xfbbf24,
       horizonSky: 0xfed7aa,
@@ -2198,9 +2824,10 @@ async function createPlantTechMuseum() {
     },
     dry: {
       temp: 30.5,
-      humidity: 48,
+      humidity: 46,
       moisture: 22,
       light: 84,
+      pvWatts: 150,
       topSky: 0x1d4ed8,
       midSky: 0x7dd3fc,
       horizonSky: 0xfef08a,
@@ -2218,6 +2845,7 @@ async function createPlantTechMuseum() {
       humidity: 82,
       moisture: 55,
       light: 12,
+      pvWatts: 0,
       topSky: 0x020617,
       midSky: 0x0f172a,
       horizonSky: 0x1e293b,
@@ -2235,11 +2863,18 @@ async function createPlantTechMuseum() {
   function applyEnvironmentPreset(presetKey, sendAlert = true) {
     const preset = envPresets[presetKey];
     if (!preset) return;
+    systemState.envPreset = presetKey;
+
+    envBar.querySelectorAll(".pt-env-pill").forEach((p) => {
+      p.classList.toggle("is-selected", p.dataset.env === presetKey);
+    });
 
     systemState.sensors.temp = preset.temp;
     systemState.sensors.humidity = preset.humidity;
     systemState.sensors.moisture = preset.moisture;
     systemState.sensors.light = preset.light;
+    systemState.power.pvWatts = preset.pvWatts;
+    updateMpptLcd();
 
     skyUniforms.topColor.value.setHex(preset.topSky);
     skyUniforms.midColor.value.setHex(preset.midSky);
@@ -2257,6 +2892,7 @@ async function createPlantTechMuseum() {
     cloudMat.opacity = preset.solarCharging ? 0.82 : 0.18;
     solarLedMat.color.setHex(preset.solarCharging ? 0x22c55e : 0xf59e0b);
     solarLedMat.emissive.setHex(preset.solarCharging ? 0x22c55e : 0xf59e0b);
+    sccGreenLed.material.color.setHex(preset.solarCharging ? 0x22c55e : 0xf59e0b);
 
     if (systemState.mode !== "AUTO") {
       setSystemMode("AUTO");
@@ -2267,7 +2903,7 @@ async function createPlantTechMuseum() {
     if (sendAlert) {
       if (preset.temp > systemState.thresholds.temp) {
         triggerIncomingSms(
-          `ALERT: Temp reached ${preset.temp.toFixed(1)}°C (above ${systemState.thresholds.temp.toFixed(1)}°C). Exhaust Fan & Humidifier ON.`
+          `ALERT: Temp reached ${preset.temp.toFixed(1)}°C (above ${systemState.thresholds.temp.toFixed(1)}°C). Exhaust Fan & Fogger ON.`
         );
       } else if (preset.moisture < systemState.thresholds.moisture) {
         triggerIncomingSms(
@@ -2283,10 +2919,154 @@ async function createPlantTechMuseum() {
 
   envBar.querySelectorAll(".pt-env-pill").forEach((pill) => {
     pill.addEventListener("click", () => {
-      envBar.querySelectorAll(".pt-env-pill").forEach((p) => p.classList.remove("is-selected"));
-      pill.classList.add("is-selected");
+      playClickSound(660);
       applyEnvironmentPreset(pill.dataset.env, true);
     });
+  });
+
+  // Real-time closed-loop physics step (called once per second)
+  function stepClosedLoopPhysics() {
+    const active = getActiveActuators();
+    const preset = envPresets[systemState.envPreset] || envPresets.default;
+
+    // 1. Temperature dynamics (solar heat gain vs. exhaust fan & fogger evaporative cooling)
+    const ambientHeatDrift = preset.solarCharging ? 0.12 : -0.06;
+    const coolingEffect = (active.fan ? -0.38 : 0) + (active.humidifier ? -0.14 : 0);
+    systemState.sensors.temp = Math.max(
+      18.0,
+      Math.min(42.0, +(systemState.sensors.temp + ambientHeatDrift + coolingEffect).toFixed(2))
+    );
+
+    // 2. Relative humidity dynamics (exhaust fan dries air vs. ultrasonic fogger raises humidity)
+    const humDrift = (active.fan ? -0.6 : -0.25) + (active.humidifier ? 1.85 : 0);
+    systemState.sensors.humidity = Math.max(
+      30,
+      Math.min(95, +(systemState.sensors.humidity + humDrift).toFixed(1))
+    );
+
+    // 3. Soil moisture dynamics (evaporation vs. drip/fountain sprinkler irrigation)
+    const soilDrift = -0.35 + (active.pump ? 2.4 : 0);
+    systemState.sensors.moisture = Math.max(
+      15,
+      Math.min(92, +(systemState.sensors.moisture + soilDrift).toFixed(1))
+    );
+
+    // 4. MPPT Solar Charge Controller & 12V Battery State of Charge
+    const loadCount = (active.fan ? 1 : 0) + (active.pump ? 1 : 0) + (active.humidifier ? 1 : 0) + (active.lights ? 1 : 0);
+    const loadWatts = 14 + loadCount * 22;
+    const netWatts = preset.pvWatts - loadWatts;
+    systemState.power.batSoc = Math.max(20, Math.min(100, +(systemState.power.batSoc + netWatts * 0.0018).toFixed(2)));
+    systemState.power.batVolts = +(12.1 + (systemState.power.batSoc / 100) * 1.6).toFixed(1);
+    updateMpptLcd();
+  }
+
+  // =========================================================
+  // Guided 4-Stage Automated Live Demo Walkthrough
+  // =========================================================
+  let demoTimers = [];
+  let isDemoRunning = false;
+
+  function stopLiveDemo() {
+    isDemoRunning = false;
+    demoTimers.forEach((id) => clearTimeout(id));
+    demoTimers = [];
+    demoBanner.style.display = "none";
+    runDemoBtn.textContent = "Run Live Demo";
+    runDemoBtn.classList.remove("is-active");
+  }
+
+  function startLiveDemo() {
+    stopLiveDemo();
+    isDemoRunning = true;
+    runDemoBtn.textContent = "Running Demo...";
+    runDemoBtn.classList.add("is-active");
+    demoBanner.style.display = "block";
+    hotspotCard.classList.remove("is-visible");
+    setXrayMode(true);
+
+    const stages = [
+      {
+        delay: 0,
+        tag: "LIVE DEMO • STEP 1/4: SOLAR STORAGE, MPPT CONTROLLER & INVERTER",
+        text: "PV array charges the 12V 100Ah battery via the 30A MPPT controller, powering the Pure Sine Wave Inverter & greenhouse loads.",
+        run: () => {
+          closeControlPanel();
+          togglePhoneDrawer(false);
+          setDoorState(false);
+          setSolarBoxState(true);
+          applyEnvironmentPreset("noon", false);
+          desiredLookTarget.set(W / 2 + 0.72, 0.56, 0.85);
+          Object.assign(targetOrbit, { theta: 0.24, phi: 1.38, radius: 2.45 });
+        }
+      },
+      {
+        delay: 5200,
+        tag: "LIVE DEMO • STEP 2/4: THERMAL SPIKE & EXHAUST COOLING",
+        text: "Ambient heat hits 36.4°C — eave DHT22 sensors trigger the rear exhaust fan and actively cool the greenhouse.",
+        run: () => {
+          applyEnvironmentPreset("hot", false);
+          desiredLookTarget.set(0.0, 1.32, -1.65);
+          Object.assign(targetOrbit, { theta: 0.42, phi: 1.36, radius: 2.9 });
+        }
+      },
+      {
+        delay: 10200,
+        tag: "LIVE DEMO • STEP 3/4: IRRIGATION & ULTRASONIC FOGGER MIST",
+        text: "Dry soil & low humidity detected — water pump activates 12 sprinklers while the ultrasonic fogger disperses cool mist.",
+        run: () => {
+          applyEnvironmentPreset("dry", false);
+          setDoorState(true);
+          desiredLookTarget.set(0.15, 0.78, -0.55);
+          Object.assign(targetOrbit, { theta: 0.14, phi: 1.44, radius: 1.85 });
+        }
+      },
+      {
+        delay: 15400,
+        tag: "LIVE DEMO • STEP 4/4: GSM SMS & COMPANION APP SYNC",
+        text: "Real-time telemetry & automated GSM SMS alerts synchronize directly with the Plant Tech mobile app.",
+        run: () => {
+          desiredLookTarget.copy(defaultLookTarget);
+          Object.assign(targetOrbit, { theta: 0.65, phi: 1.24, radius: 6.2 });
+          togglePhoneDrawer(true);
+          systemState.appScreen = "monitoring";
+          renderMobileApp();
+          triggerIncomingSms(
+            `PLANT-TECH AUTO [${cropProfiles[systemState.cropType].name}]: Microclimate stabilized (${systemState.sensors.temp.toFixed(1)}°C, Hum ${Math.round(systemState.sensors.humidity)}%).`
+          );
+        }
+      },
+      {
+        delay: 20800,
+        tag: "",
+        text: "",
+        run: () => {
+          stopLiveDemo();
+        }
+      }
+    ];
+
+    stages.forEach((st) => {
+      const tid = setTimeout(() => {
+        if (!isDemoRunning) return;
+        if (st.tag) {
+          demoStepTag.textContent = st.tag;
+          demoStepText.textContent = st.text;
+        }
+        st.run();
+      }, st.delay);
+      demoTimers.push(tid);
+    });
+  }
+
+  runDemoBtn.addEventListener("click", () => {
+    playClickSound(780);
+    if (isDemoRunning) stopLiveDemo();
+    else startLiveDemo();
+  });
+
+  stopDemoBtn.addEventListener("click", () => {
+    playClickSound(520);
+    stopLiveDemo();
   });
 
   // =========================================================
@@ -2312,7 +3092,10 @@ async function createPlantTechMuseum() {
     }
   }
 
-  interiorViewBtn.addEventListener("click", () => setInteriorMode(!isInteriorView));
+  interiorViewBtn.addEventListener("click", () => {
+    playClickSound(640);
+    setInteriorMode(!isInteriorView);
+  });
 
   function openControlPanel(focusCamera = true) {
     ctrlPanelOpen = true;
@@ -2337,6 +3120,7 @@ async function createPlantTechMuseum() {
   }
 
   controlPanelBtn.addEventListener("click", () => {
+    playClickSound(640);
     if (ctrlPanelOpen) closeControlPanel();
     else openControlPanel(true);
   });
@@ -2350,8 +3134,14 @@ async function createPlantTechMuseum() {
     if (phoneDrawerOpen) renderMobileApp();
   }
 
-  mobileAppBtn.addEventListener("click", () => togglePhoneDrawer());
-  phoneFab.addEventListener("click", () => togglePhoneDrawer(true));
+  mobileAppBtn.addEventListener("click", () => {
+    playClickSound(640);
+    togglePhoneDrawer();
+  });
+  phoneFab.addEventListener("click", () => {
+    playClickSound(640);
+    togglePhoneDrawer(true);
+  });
   closePhoneBtn.addEventListener("click", () => togglePhoneDrawer(false));
 
   function setDoorState(openState) {
@@ -2359,13 +3149,17 @@ async function createPlantTechMuseum() {
     toggleDoorBtn.textContent = doorOpen ? "Close Door" : "Open Door";
   }
 
-  toggleDoorBtn.addEventListener("click", () => setDoorState(!doorOpen));
+  toggleDoorBtn.addEventListener("click", () => {
+    playClickSound(580);
+    setDoorState(!doorOpen);
+  });
 
   hotspotClose.addEventListener("click", () => {
     hotspotCard.classList.remove("is-visible");
   });
 
   function showHotspotInfo(title, desc, lookVec, orbitPreset) {
+    playClickSound(720);
     hotspotTitle.textContent = title;
     hotspotDesc.textContent = desc;
     hotspotCard.classList.add("is-visible");
@@ -2384,7 +3178,9 @@ async function createPlantTechMuseum() {
       e.target.closest(".pt-phone-drawer") ||
       e.target.closest(".pt-env-bar") ||
       e.target.closest(".pt-hotspot-card") ||
-      e.target.closest(".pt-phone-fab")
+      e.target.closest(".pt-phone-fab") ||
+      e.target.closest("#ptDemoBanner") ||
+      e.target.closest("#ptXrayLegend")
     ) {
       return;
     }
@@ -2441,10 +3237,10 @@ async function createPlantTechMuseum() {
 
       if (raycaster.intersectObjects(humidifierGroup.children, true).length > 0) {
         showHotspotInfo(
-          "Ultrasonic Fog Humidifier & Chimney",
-          "Corner reservoir with angled PVC mist chimney that disperses fine vapor over the crops when relative humidity drops below target.",
-          new THREE.Vector3(0.55, 0.75, -1.5),
-          { theta: 0.25, phi: 1.45, radius: 2.1 }
+          "Ultrasonic Fogger & Dual-Outlet Mist Chimney",
+          "Twin high-frequency piezo discs atomize water inside the illuminated chamber, pushing cool ultrasonic vapor up the PVC chimney over the crops.",
+          new THREE.Vector3(0.55, 0.78, -1.5),
+          { theta: 0.25, phi: 1.44, radius: 2.05 }
         );
         return;
       }
@@ -2460,11 +3256,12 @@ async function createPlantTechMuseum() {
       }
 
       if (raycaster.intersectObjects(solarUnit.children, true).length > 0) {
+        setSolarBoxState(true);
         showHotspotInfo(
-          "Off-Grid Solar Panel & Battery Unit",
-          "Charges the deep-cycle battery enclosure in daylight (green LED) to power the microcontroller, GSM module, sensors, and actuators 24/7.",
-          new THREE.Vector3(1.6, 0.65, 0.85),
-          { theta: 1.15, phi: 1.25, radius: 2.6 }
+          "Solar Power Cabinet Interior (MPPT + 12V LiFePO4 + Inverter)",
+          "Inside: 30A MPPT Solar Charge Controller with live PV watt/SoC readout, DIN-rail DC circuit breakers, 12V 100Ah deep-cycle battery bank, and Pure Sine Wave Power Inverter.",
+          new THREE.Vector3(W / 2 + 0.72, 0.56, 0.85),
+          { theta: 0.22, phi: 1.38, radius: 2.35 }
         );
         return;
       }
@@ -2498,6 +3295,9 @@ async function createPlantTechMuseum() {
   let fanCurrentSpeed = 0.06;
   let lastClockTick = 0;
 
+  const drySoilColor = new THREE.Color(0x6b4c35);
+  const wetSoilColor = new THREE.Color(0x261810);
+
   function resizeViewport() {
     const { width, height } = getStageSize();
     if (width > 0 && height > 0) {
@@ -2515,10 +3315,8 @@ async function createPlantTechMuseum() {
 
     if (now - lastClockTick > 1000) {
       lastClockTick = now;
-      renderLcdDisplay();
-      const shortTime = formatTimeString(false);
-      phoneClockEl.textContent = shortTime;
-      launcherBigTimeEl.textContent = shortTime;
+      stepClosedLoopPhysics();
+      syncAllInterfaces();
     }
 
     currentOrbit.theta += (targetOrbit.theta - currentOrbit.theta) * 0.12;
@@ -2531,13 +3329,15 @@ async function createPlantTechMuseum() {
     doorCurrentAngle += (targetDoorAngle - doorCurrentAngle) * 0.12;
     doorPivot.rotation.y = doorCurrentAngle;
 
-    // Gentle Drifting Sky Clouds
+    const targetSolarDoorAngle = solarDoorOpen ? Math.PI * 0.62 : 0;
+    solarDoorAngle += (targetSolarDoorAngle - solarDoorAngle) * 0.12;
+    solarDoorPivot.rotation.y = solarDoorAngle;
+
     skyClouds.forEach((cloud, idx) => {
       cloud.position.x += 0.004 * (idx % 2 === 0 ? 1 : 0.72);
       if (cloud.position.x > 38) cloud.position.x = -38;
     });
 
-    // Gentle Wind Sway on 3D Grass Blades
     for (let i = 0; i < bladeMeta.length; i += 2) {
       const b = bladeMeta[i];
       dummy.position.set(b.x, b.y, b.z);
@@ -2550,16 +3350,33 @@ async function createPlantTechMuseum() {
 
     const active = getActiveActuators();
 
-    // 1. Exhaust Fan Rotation
+    const moistureNorm = Math.max(0, Math.min(1, (systemState.sensors.moisture - 20) / 50));
+    const effectiveWetness = active.pump ? Math.min(1, moistureNorm + 0.35) : moistureNorm;
+    soilMat.color.lerpColors(drySoilColor, wetSoilColor, effectiveWetness);
+    const cropVitality = 0.94 + effectiveWetness * 0.12;
+    cropClusters.forEach((plant) => {
+      plant.scale.set(cropVitality, cropVitality, cropVitality);
+    });
+
+    if (isXrayMode) {
+      xrayPulses.forEach((p) => {
+        const isPowered = p.actuatorKey === null || Boolean(active[p.actuatorKey]);
+        p.tubeMat.opacity = isPowered ? 0.85 : 0.2;
+        p.pulseDot.visible = isPowered;
+        if (isPowered) {
+          const u = (p.offset + tSec * p.speed) % 1;
+          p.curve.getPointAt(u, p.pulseDot.position);
+        }
+      });
+    }
+
     const targetFanSpeed = active.fan ? 0.14 : 0.0;
     fanCurrentSpeed += (targetFanSpeed - fanCurrentSpeed) * 0.06;
     fanRotor.rotation.z += fanCurrentSpeed;
 
-    // 2. Overhead Grow Lights & Interior Illumination
     bulbMat.emissiveIntensity = active.lights ? 1.35 : 0.08;
     interiorGrowLight.intensity = active.lights ? 2.1 : 0.12;
 
-    // 3. Water Pump Irrigation Hose Glow & Mini-Fountain Sprinkler Jets
     hoseMat.emissive.setHex(active.pump ? 0x0284c7 : 0x000000);
     hoseMat.emissiveIntensity = active.pump ? 0.45 : 0;
 
@@ -2580,21 +3397,25 @@ async function createPlantTechMuseum() {
       drop.material.opacity = Math.sin(u * Math.PI) * 0.88;
     });
 
-    // 4. Corner Fog Humidifier Mist Plume Animation
+    // Ultrasonic Fogger Chamber Glow & Dual-Stream Vapor Plume
+    mistChamberMat.emissiveIntensity = active.humidifier ? 0.55 + Math.sin(tSec * 6.0) * 0.15 : 0.08;
+    piezoMat.emissiveIntensity = active.humidifier ? 0.9 : 0.05;
+
     fogParticles.forEach((puff) => {
       if (!active.humidifier) {
         puff.material.opacity = 0;
         return;
       }
-      const p = (puff.userData.phase + tSec * 0.48) % 1;
+      const p = (puff.userData.phase + tSec * 0.42) % 1;
+      const spreadSide = puff.userData.stream * p * 0.34;
       puff.position.set(
-        -0.08 - p * 0.42 + puff.userData.driftX * p,
-        1.14 + p * 0.22 + puff.userData.driftY * p,
-        0.16 + p * 0.78
+        -0.04 + spreadSide - p * 0.38 + puff.userData.driftX * p,
+        1.08 + Math.sin(p * Math.PI * 0.85) * 0.22 + puff.userData.driftY * p,
+        0.08 + p * 1.15
       );
-      const scale = 0.65 + p * 2.2;
-      puff.scale.set(scale, scale * 0.85, scale);
-      puff.material.opacity = Math.sin(p * Math.PI) * 0.42;
+      const scale = 0.75 + p * 2.6;
+      puff.scale.set(scale, scale * 0.82, scale);
+      puff.material.opacity = Math.sin(p * Math.PI) * 0.48;
     });
 
     renderer.render(scene, camera);
@@ -2613,12 +3434,14 @@ async function createPlantTechMuseum() {
 
   function close() {
     isOpen = false;
+    stopLiveDemo();
     backdrop.classList.remove("is-open");
     document.body.style.overflow = "";
     if (animFrameId) cancelAnimationFrame(animFrameId);
   }
 
   function resetView() {
+    stopLiveDemo();
     isInteriorView = false;
     interiorViewBtn.textContent = "Enter Interior";
     hotspotCard.classList.remove("is-visible");
@@ -2626,7 +3449,10 @@ async function createPlantTechMuseum() {
     Object.assign(targetOrbit, defaultOrbit);
   }
 
-  resetBtn.addEventListener("click", resetView);
+  resetBtn.addEventListener("click", () => {
+    playClickSound(600);
+    resetView();
+  });
   closeBtn.addEventListener("click", close);
 
   backdrop.addEventListener("click", (e) => {
@@ -2641,6 +3467,7 @@ async function createPlantTechMuseum() {
     if (isOpen) resizeViewport();
   });
 
+  selectCropSpecies("lettuce", false);
   applyEnvironmentPreset("default", false);
   syncAllInterfaces();
   return { open, close, resetView };
