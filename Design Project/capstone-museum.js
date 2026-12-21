@@ -59,10 +59,9 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 /**
- * Step 1: Exterior 3D Pop-Up Window of PLANT-TECH Smart Greenhouse
- * - Opens in a floating soft-glass pop-up window inside your portfolio
- * - Starts in the CAD "PERSPECTIVE VIEW" from the outside
- * - Smooth 360-degree drag rotation + scroll zoom around the 4.0m x 2.0m greenhouse
+ * PLANT-TECH Smart Greenhouse 3D Pop-Up Museum
+ * - Fixed pointer capture isolation on the Control Panel drawer so buttons (LCD, SET, UP, DOWN)
+ *   and the AUTO/MANUAL toggle switch fire cleanly without dragging or rotating the 3D model.
  */
 async function createPlantTechMuseum() {
   const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js");
@@ -82,13 +81,70 @@ async function createPlantTechMuseum() {
           <span class="pt-hud-sub">&bull; Exterior 3D View (4.0m &times; 2.0m)</span>
         </div>
         <div class="pt-window-actions">
+          <button type="button" class="pt-hud-btn" id="ptControlPanelBtn">Control Panel</button>
+          <button type="button" class="pt-hud-btn" id="ptToggleDoorBtn">Open Door</button>
           <button type="button" class="pt-hud-btn" id="ptResetViewBtn">Reset View</button>
           <button type="button" class="pt-hud-btn pt-hud-close" id="ptCloseModalBtn">Close &times;</button>
         </div>
       </div>
+
       <div class="pt-canvas-stage" id="ptCanvasStage">
+        <!-- Authentic PLANT TECH Control Panel Faceplate Overlay -->
+        <aside class="pt-ctrl-drawer" id="ptCtrlDrawer" aria-label="PLANT TECH Control Panel">
+          <div class="pt-ctrl-top-bar">
+            <div class="pt-placard-title">PLANT TECH</div>
+            <button type="button" class="pt-ctrl-close-btn" id="ptCloseCtrlBtn" title="Close Control Panel">&times;</button>
+          </div>
+
+          <div class="pt-lcd-bezel">
+            <div class="pt-lcd-screen" id="ptLcdScreen"></div>
+          </div>
+
+          <!-- 5-Dots Dice Button Layout -->
+          <div class="pt-dice-grid">
+            <!-- Left Column: LCD & SET -->
+            <div class="pt-dice-col">
+              <div class="pt-btn-unit">
+                <span class="pt-placard-label">LCD</span>
+                <button type="button" class="pt-tactile-btn" id="ptBtnLcd" aria-label="LCD Screen Mode"></button>
+              </div>
+              <div class="pt-btn-unit">
+                <span class="pt-placard-label">SET</span>
+                <button type="button" class="pt-tactile-btn" id="ptBtnSet" aria-label="Set Threshold"></button>
+              </div>
+            </div>
+
+            <!-- Center Column: AUTO / MANUAL Metal Toggle Switch -->
+            <div class="pt-toggle-unit">
+              <span class="pt-placard-label">AUTO</span>
+              <button type="button" class="pt-metal-toggle" id="ptToggleModeBtn" aria-label="Toggle Auto or Manual Mode">
+                <span class="pt-toggle-nut">
+                  <span class="pt-toggle-bat"></span>
+                </span>
+              </button>
+              <span class="pt-placard-label">MANUAL</span>
+            </div>
+
+            <!-- Right Column: UP & DOWN -->
+            <div class="pt-dice-col">
+              <div class="pt-btn-unit">
+                <span class="pt-placard-label">UP</span>
+                <button type="button" class="pt-tactile-btn" id="ptBtnUp" aria-label="Increase Value"></button>
+              </div>
+              <div class="pt-btn-unit">
+                <span class="pt-placard-label">DOWN</span>
+                <button type="button" class="pt-tactile-btn" id="ptBtnDown" aria-label="Decrease Value"></button>
+              </div>
+            </div>
+          </div>
+
+          <p class="pt-ctrl-hint" id="ptCtrlHint">
+            Press <strong>LCD</strong> to switch sensor thresholds &bull; <strong>UP/DOWN</strong> to adjust &bull; <strong>SET</strong> to save
+          </p>
+        </aside>
+
         <div class="pt-hud-bottom">
-          Drag to rotate 360&deg; &bull; Scroll to zoom &bull; Click outside or ESC to close
+          Click the green Control Box to open panel &bull; Click door to swing &bull; Drag to orbit 360&deg;
         </div>
       </div>
     </div>
@@ -97,8 +153,168 @@ async function createPlantTechMuseum() {
 
   const windowEl = backdrop.querySelector(".planttech-window");
   const stage = backdrop.querySelector("#ptCanvasStage");
+  const controlPanelBtn = backdrop.querySelector("#ptControlPanelBtn");
+  const toggleDoorBtn = backdrop.querySelector("#ptToggleDoorBtn");
   const resetBtn = backdrop.querySelector("#ptResetViewBtn");
   const closeBtn = backdrop.querySelector("#ptCloseModalBtn");
+
+  // Control Panel DOM Elements
+  const ctrlDrawer = backdrop.querySelector("#ptCtrlDrawer");
+  const closeCtrlBtn = backdrop.querySelector("#ptCloseCtrlBtn");
+  const lcdScreenEl = backdrop.querySelector("#ptLcdScreen");
+  const btnLcd = backdrop.querySelector("#ptBtnLcd");
+  const btnSet = backdrop.querySelector("#ptBtnSet");
+  const btnUp = backdrop.querySelector("#ptBtnUp");
+  const btnDown = backdrop.querySelector("#ptBtnDown");
+  const toggleModeBtn = backdrop.querySelector("#ptToggleModeBtn");
+  const ctrlHintEl = backdrop.querySelector("#ptCtrlHint");
+
+  // Prevent pointer/wheel events on the Control Panel drawer from reaching the 3D canvas stage
+  ["pointerdown", "pointermove", "pointerup", "click", "wheel"].forEach((evtName) => {
+    ctrlDrawer.addEventListener(evtName, (e) => {
+      e.stopPropagation();
+    });
+  });
+
+  // =========================================================
+  // Control Panel State & Live Hardware Telemetry
+  // =========================================================
+  const systemState = {
+    mode: "AUTO", // "AUTO" or "MANUAL"
+    gsmStatus: "OK",
+    gsmSignal: 1,
+    sensors: {
+      temp: 32.0,     // °C (DHT22)
+      humidity: 71,   // %  (DHT22)
+      moisture: 35,   // %  (Soil Moisture)
+      light: 99       // %  (LDR)
+    },
+    thresholds: {
+      temp: 30.0,     // Fan turns ON above this °C
+      humidity: 75,   // Fan turns ON above this %
+      moisture: 40,   // Irrigation turns ON below this %
+      light: 50       // Grow lights turn ON below this %
+    },
+    draftThresholds: {
+      temp: 30.0,
+      humidity: 75,
+      moisture: 40,
+      light: 50
+    },
+    lcdPage: 0, // 0 = Main Live View, 1 = Temp, 2 = Humidity, 3 = Moisture, 4 = Light
+    savedFlashUntil: 0,
+    manualActuators: {
+      fan: false,
+      pump: false,
+      lights: false
+    }
+  };
+
+  const lcdPages = [
+    { key: "main", title: "LIVE TELEMETRY" },
+    { key: "temp", title: "TEMP THRESHOLD", unit: "*C", step: 0.5, min: 15, max: 45 },
+    { key: "humidity", title: "HUMIDITY SET", unit: "%", step: 1, min: 30, max: 95 },
+    { key: "moisture", title: "MOISTURE SET", unit: "%", step: 1, min: 15, max: 90 },
+    { key: "light", title: "LIGHT SET", unit: "%", step: 1, min: 10, max: 95 }
+  ];
+
+  function formatTimeString() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const ss = String(now.getSeconds()).padStart(2, "0");
+    return `${hh}:${mm}:${ss}`;
+  }
+
+  function formatDateString() {
+    const now = new Date();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    const y = String(now.getFullYear()).slice(-2);
+    return `${m}/${d}/${y}`;
+  }
+
+  function getActiveActuators() {
+    if (systemState.mode === "MANUAL") {
+      return { ...systemState.manualActuators };
+    }
+    return {
+      fan:
+        systemState.sensors.temp > systemState.thresholds.temp ||
+        systemState.sensors.humidity > systemState.thresholds.humidity,
+      pump: systemState.sensors.moisture < systemState.thresholds.moisture,
+      lights: systemState.sensors.light < systemState.thresholds.light
+    };
+  }
+
+  // Dynamic Texture for the 3D Control Box LCD on the Greenhouse
+  const lcd3dCanvas = document.createElement("canvas");
+  lcd3dCanvas.width = 256;
+  lcd3dCanvas.height = 160;
+  const lcd3dCtx = lcd3dCanvas.getContext("2d");
+  const lcd3dTexture = new THREE.CanvasTexture(lcd3dCanvas);
+  lcd3dTexture.colorSpace = THREE.SRGBColorSpace;
+
+  function update3dLcdTexture(lines) {
+    lcd3dCtx.fillStyle = "#172bc4";
+    lcd3dCtx.fillRect(0, 0, 256, 160);
+    lcd3dCtx.strokeStyle = "#38bdf8";
+    lcd3dCtx.lineWidth = 4;
+    lcd3dCtx.strokeRect(4, 4, 248, 152);
+
+    lcd3dCtx.fillStyle = "#e0f2fe";
+    lcd3dCtx.font = "bold 19px monospace";
+    lines.forEach((line, idx) => {
+      lcd3dCtx.fillText(line, 14, 36 + idx * 32);
+    });
+    lcd3dTexture.needsUpdate = true;
+  }
+
+  function renderLcdDisplay() {
+    const page = lcdPages[systemState.lcdPage];
+    const nowMs = Date.now();
+    const isSavedFlash = nowMs < systemState.savedFlashUntil;
+
+    let rowsHtml = "";
+    let plainLines = [];
+
+    if (page.key === "main") {
+      const timeStr = formatTimeString();
+      const modeStr = systemState.mode === "AUTO" ? "A/M:AUTO" : "A/M:MAN ";
+      const line1 = `${timeStr}  ${modeStr}`;
+      const line2 = `GSM:${systemState.gsmStatus}    Sig:${systemState.gsmSignal}`;
+      const line3 = `T:${systemState.sensors.temp.toFixed(2)}*C H:${Math.round(systemState.sensors.humidity)}%`;
+      const line4 = `M:${Math.round(systemState.sensors.moisture)}%     L:${Math.round(systemState.sensors.light)}%`;
+
+      plainLines = [line1, line2, line3, line4];
+      rowsHtml = `
+        <div class="pt-lcd-row"><span>${timeStr}</span><span>${modeStr}</span></div>
+        <div class="pt-lcd-row"><span>GSM:${systemState.gsmStatus}</span><span>Sig:${systemState.gsmSignal}</span></div>
+        <div class="pt-lcd-row"><span>T:${systemState.sensors.temp.toFixed(2)}*C</span><span>H:${Math.round(systemState.sensors.humidity)}%</span></div>
+        <div class="pt-lcd-row"><span>M:${Math.round(systemState.sensors.moisture)}%</span><span>L:${Math.round(systemState.sensors.light)}%</span></div>
+      `;
+    } else {
+      const curVal = systemState.thresholds[page.key];
+      const newVal = systemState.draftThresholds[page.key];
+      const fmt = (v) => (page.key === "temp" ? `${v.toFixed(2)}${page.unit}` : `${Math.round(v)}${page.unit}`);
+
+      const line1 = `${page.title}`;
+      const line2 = `Date: ${formatDateString()}`;
+      const line3 = `Current: ${fmt(curVal)}`;
+      const line4 = isSavedFlash ? `>> SAVED: ${fmt(curVal)} <<` : `New:     ${fmt(newVal)}`;
+
+      plainLines = [line1, line2, line3, line4];
+      rowsHtml = `
+        <div class="pt-lcd-row"><span>${line1}</span><span>[${systemState.lcdPage}/4]</span></div>
+        <div class="pt-lcd-row"><span>Date: ${formatDateString()}</span><span>${systemState.mode}</span></div>
+        <div class="pt-lcd-row"><span>Current:</span><span>${fmt(curVal)}</span></div>
+        <div class="pt-lcd-row"><span>${isSavedFlash ? "STATUS:" : "New:"}</span><span>${isSavedFlash ? "SAVED!" : fmt(newVal)}</span></div>
+      `;
+    }
+
+    lcdScreenEl.innerHTML = rowsHtml;
+    update3dLcdTexture(plainLines);
+  }
 
   // Scene, Camera & Renderer
   const scene = new THREE.Scene();
@@ -121,10 +337,12 @@ async function createPlantTechMuseum() {
   stage.appendChild(renderer.domElement);
 
   // =========================================================
-  // Built-in Smooth 360-Degree Exterior Spherical Orbit Controls
-  // Starts at CAD "PERSPECTIVE VIEW" (Front-Right Exterior)
+  // Smooth 360-Degree Exterior Spherical Orbit & Focus Controls
   // =========================================================
-  const lookTarget = new THREE.Vector3(0.22, 1.12, 0.0);
+  const defaultLookTarget = new THREE.Vector3(0.22, 1.12, 0.0);
+  const currentLookTarget = defaultLookTarget.clone();
+  const desiredLookTarget = defaultLookTarget.clone();
+
   const defaultOrbit = { theta: 0.72, phi: 1.24, radius: 6.75 };
   const currentOrbit = { ...defaultOrbit };
   const targetOrbit = { ...defaultOrbit };
@@ -132,48 +350,17 @@ async function createPlantTechMuseum() {
   function updateCameraFromOrbit() {
     const sinPhi = Math.sin(currentOrbit.phi);
     camera.position.set(
-      lookTarget.x + currentOrbit.radius * sinPhi * Math.sin(currentOrbit.theta),
-      lookTarget.y + currentOrbit.radius * Math.cos(currentOrbit.phi),
-      lookTarget.z + currentOrbit.radius * sinPhi * Math.cos(currentOrbit.theta)
+      currentLookTarget.x + currentOrbit.radius * sinPhi * Math.sin(currentOrbit.theta),
+      currentLookTarget.y + currentOrbit.radius * Math.cos(currentOrbit.phi),
+      currentLookTarget.z + currentOrbit.radius * sinPhi * Math.cos(currentOrbit.theta)
     );
-    camera.lookAt(lookTarget);
+    camera.lookAt(currentLookTarget);
   }
   updateCameraFromOrbit();
 
   let isDragging = false;
+  let pointerDownPos = { x: 0, y: 0 };
   let lastPointer = { x: 0, y: 0 };
-
-  stage.addEventListener("pointerdown", (e) => {
-    isDragging = true;
-    lastPointer = { x: e.clientX, y: e.clientY };
-    stage.setPointerCapture(e.pointerId);
-  });
-
-  stage.addEventListener("pointermove", (e) => {
-    if (!isDragging) return;
-    const dx = e.clientX - lastPointer.x;
-    const dy = e.clientY - lastPointer.y;
-    lastPointer = { x: e.clientX, y: e.clientY };
-
-    targetOrbit.theta -= dx * 0.0085;
-    targetOrbit.phi = Math.max(0.25, Math.min(Math.PI * 0.485, targetOrbit.phi - dy * 0.0075));
-  });
-
-  stage.addEventListener("pointerup", (e) => {
-    isDragging = false;
-    if (stage.hasPointerCapture(e.pointerId)) {
-      stage.releasePointerCapture(e.pointerId);
-    }
-  });
-
-  stage.addEventListener(
-    "wheel",
-    (e) => {
-      e.preventDefault();
-      targetOrbit.radius = Math.max(3.1, Math.min(12.0, targetOrbit.radius + e.deltaY * 0.0045));
-    },
-    { passive: false }
-  );
 
   // Studio Museum Lighting
   const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.35);
@@ -214,10 +401,7 @@ async function createPlantTechMuseum() {
   scene.add(gridHelper);
 
   // =========================================================
-  // Build the 3D Greenhouse Model (True to Blueprint Dimensions)
-  // Width = 2.0m (X: -1.0 to +1.0)
-  // Length = 4.0m (Z: -2.0 to +2.0, Front = +2.0)
-  // Eave Height = 1.65m, Arch Rise = 0.77m (Peak = 2.42m)
+  // Build the 3D Greenhouse Model (4.0m x 2.0m, 0.77m Arch Rise)
   // =========================================================
   const greenhouseGroup = new THREE.Group();
   scene.add(greenhouseGroup);
@@ -250,7 +434,7 @@ async function createPlantTechMuseum() {
     metalness: 0.05
   });
 
-  function addStrut(p1, p2, thickness = frameT, mat = blueFrameMat) {
+  function addStrut(p1, p2, thickness = frameT, mat = blueFrameMat, parent = greenhouseGroup) {
     const dir = new THREE.Vector3().subVectors(p2, p1);
     const len = dir.length();
     const geo = new THREE.BoxGeometry(thickness, len, thickness);
@@ -259,7 +443,7 @@ async function createPlantTechMuseum() {
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    greenhouseGroup.add(mesh);
+    parent.add(mesh);
     return mesh;
   }
 
@@ -307,14 +491,65 @@ async function createPlantTechMuseum() {
     addStrut(new THREE.Vector3(rx, ry, -L / 2), new THREE.Vector3(rx, ry, L / 2), frameT * 0.72);
   });
 
-  // Front (+Z) & Rear (-Z) Door Framing
+  // =========================================================
+  // Front & Rear End Framing + Hinged Front Door
+  // =========================================================
   const doorW = 0.68;
-  [L / 2, -L / 2].forEach((z) => {
-    addStrut(new THREE.Vector3(-W / 2, eaveH, z), new THREE.Vector3(W / 2, eaveH, z));
-    addStrut(new THREE.Vector3(-doorW / 2, 0, z), new THREE.Vector3(-doorW / 2, getArchY(-doorW / 2), z), frameT * 0.85);
-    addStrut(new THREE.Vector3(doorW / 2, 0, z), new THREE.Vector3(doorW / 2, getArchY(doorW / 2), z), frameT * 0.85);
-    addStrut(new THREE.Vector3(-doorW / 2, eaveH * 0.55, z), new THREE.Vector3(doorW / 2, eaveH * 0.55, z), frameT * 0.75);
+  const doorH = eaveH;
+  const fanCenterY = 1.44;
+  const fanCutoutRadius = 0.21;
+
+  // Rear Wall Framing (-Z)
+  addStrut(new THREE.Vector3(-W / 2, eaveH, -L / 2), new THREE.Vector3(W / 2, eaveH, -L / 2));
+  addStrut(new THREE.Vector3(-doorW / 2, 0, -L / 2), new THREE.Vector3(-doorW / 2, eaveH, -L / 2), frameT * 0.85);
+  addStrut(new THREE.Vector3(doorW / 2, 0, -L / 2), new THREE.Vector3(doorW / 2, eaveH, -L / 2), frameT * 0.85);
+  addStrut(new THREE.Vector3(-W / 2, eaveH * 0.55, -L / 2), new THREE.Vector3(-doorW / 2, eaveH * 0.55, -L / 2), frameT * 0.72);
+  addStrut(new THREE.Vector3(doorW / 2, eaveH * 0.55, -L / 2), new THREE.Vector3(W / 2, eaveH * 0.55, -L / 2), frameT * 0.72);
+
+  // Front Wall Framing (+Z)
+  addStrut(new THREE.Vector3(-W / 2, eaveH, L / 2), new THREE.Vector3(W / 2, eaveH, L / 2));
+  addStrut(new THREE.Vector3(-doorW / 2, 0, L / 2), new THREE.Vector3(-doorW / 2, eaveH, L / 2), frameT * 0.92);
+  addStrut(new THREE.Vector3(doorW / 2, 0, L / 2), new THREE.Vector3(doorW / 2, eaveH, L / 2), frameT * 0.92);
+  addStrut(new THREE.Vector3(-W / 2, eaveH * 0.55, L / 2), new THREE.Vector3(-doorW / 2, eaveH * 0.55, L / 2), frameT * 0.72);
+  addStrut(new THREE.Vector3(doorW / 2, eaveH * 0.55, L / 2), new THREE.Vector3(W / 2, eaveH * 0.55, L / 2), frameT * 0.72);
+  addStrut(new THREE.Vector3(-W / 2, 0.03, L / 2), new THREE.Vector3(W / 2, 0.03, L / 2), frameT * 0.8);
+
+  // Hinged Front Door Assembly
+  const doorPivot = new THREE.Group();
+  doorPivot.position.set(doorW / 2 - 0.025, 0.04, L / 2 + 0.01);
+  greenhouseGroup.add(doorPivot);
+
+  const leafW = doorW - 0.05;
+  const leafH = doorH - 0.06;
+  const leafBar = 0.036;
+
+  addStrut(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, leafH, 0), leafBar, blueFrameMat, doorPivot);
+  addStrut(new THREE.Vector3(-leafW, 0, 0), new THREE.Vector3(-leafW, leafH, 0), leafBar, blueFrameMat, doorPivot);
+  addStrut(new THREE.Vector3(-leafW, leafH, 0), new THREE.Vector3(0, leafH, 0), leafBar, blueFrameMat, doorPivot);
+  addStrut(new THREE.Vector3(-leafW, 0, 0), new THREE.Vector3(0, 0, 0), leafBar, blueFrameMat, doorPivot);
+  addStrut(new THREE.Vector3(-leafW, leafH * 0.53, 0), new THREE.Vector3(0, leafH * 0.53, 0), leafBar * 0.82, blueFrameMat, doorPivot);
+
+  const doorGlass = new THREE.Mesh(
+    new THREE.PlaneGeometry(leafW - leafBar, leafH - leafBar),
+    glassPanelMat
+  );
+  doorGlass.position.set(-leafW / 2, leafH / 2, 0);
+  doorPivot.add(doorGlass);
+
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.22 });
+  [0.28, leafH - 0.28].forEach((hy) => {
+    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.08, 12), chromeMat);
+    hinge.position.set(0.012, hy, 0.012);
+    doorPivot.add(hinge);
   });
+
+  const doorHandleOuter = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.14, 0.036), chromeMat);
+  doorHandleOuter.position.set(-leafW + 0.045, leafH * 0.5, 0.022);
+  doorPivot.add(doorHandleOuter);
+
+  const doorLatchLever = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.02, 0.02), chromeMat);
+  doorLatchLever.position.set(-leafW + 0.068, leafH * 0.5, 0.038);
+  doorPivot.add(doorLatchLever);
 
   // Translucent Blue Polycarbonate Side Walls
   const sideWallGeo = new THREE.PlaneGeometry(L, eaveH);
@@ -328,23 +563,41 @@ async function createPlantTechMuseum() {
   rightWall.rotation.y = -Math.PI / 2;
   greenhouseGroup.add(rightWall);
 
-  // Front & Back End Wall Panels
-  const endShape = new THREE.Shape();
-  endShape.moveTo(-W / 2, 0);
-  endShape.lineTo(W / 2, 0);
-  endShape.lineTo(W / 2, eaveH);
+  // Front Wall Polycarbonate Panels (With Door Cutout)
+  const frontWallShape = new THREE.Shape();
+  frontWallShape.moveTo(-W / 2, 0);
+  frontWallShape.lineTo(-doorW / 2, 0);
+  frontWallShape.lineTo(-doorW / 2, doorH);
+  frontWallShape.lineTo(doorW / 2, doorH);
+  frontWallShape.lineTo(doorW / 2, 0);
+  frontWallShape.lineTo(W / 2, 0);
+  frontWallShape.lineTo(W / 2, eaveH);
   for (let i = 24; i >= 0; i--) {
     const x = -W / 2 + (W * i) / 24;
-    endShape.lineTo(x, getArchY(x));
+    frontWallShape.lineTo(x, getArchY(x));
   }
-  endShape.closePath();
+  frontWallShape.closePath();
 
-  const endWallGeo = new THREE.ShapeGeometry(endShape);
-  const frontWall = new THREE.Mesh(endWallGeo, glassPanelMat);
+  const frontWall = new THREE.Mesh(new THREE.ShapeGeometry(frontWallShape), glassPanelMat);
   frontWall.position.z = L / 2;
   greenhouseGroup.add(frontWall);
 
-  const backWall = new THREE.Mesh(endWallGeo, glassPanelMat);
+  // Back End Wall Panel WITH CIRCULAR EXHAUST FAN HOLE CUTOUT
+  const backWallShape = new THREE.Shape();
+  backWallShape.moveTo(-W / 2, 0);
+  backWallShape.lineTo(W / 2, 0);
+  backWallShape.lineTo(W / 2, eaveH);
+  for (let i = 24; i >= 0; i--) {
+    const x = -W / 2 + (W * i) / 24;
+    backWallShape.lineTo(x, getArchY(x));
+  }
+  backWallShape.closePath();
+
+  const fanHolePath = new THREE.Path();
+  fanHolePath.absarc(0, fanCenterY, fanCutoutRadius, 0, Math.PI * 2, true);
+  backWallShape.holes.push(fanHolePath);
+
+  const backWall = new THREE.Mesh(new THREE.ShapeGeometry(backWallShape), glassPanelMat);
   backWall.position.z = -L / 2;
   greenhouseGroup.add(backWall);
 
@@ -376,14 +629,128 @@ async function createPlantTechMuseum() {
   greenhouseGroup.add(roofMesh);
 
   // =========================================================
-  // Interior Details Visible Through the Glass
+  // 3D Control Box Mounted on Front-Left Panel Beside the Door
+  // =========================================================
+  const controlBoxGroup = new THREE.Group();
+  controlBoxGroup.position.set(-0.67, 1.08, L / 2);
+  greenhouseGroup.add(controlBoxGroup);
+
+  const ctrlHousing = new THREE.Mesh(
+    new THREE.BoxGeometry(0.44, 0.56, 0.16),
+    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.42, metalness: 0.15 })
+  );
+  ctrlHousing.castShadow = true;
+  controlBoxGroup.add(ctrlHousing);
+
+  const ctrlGreenCover = new THREE.Mesh(
+    new THREE.BoxGeometry(0.35, 0.48, 0.03),
+    new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.35 })
+  );
+  ctrlGreenCover.position.set(-0.02, 0, 0.085);
+  controlBoxGroup.add(ctrlGreenCover);
+
+  const screenBezel = new THREE.Mesh(
+    new THREE.BoxGeometry(0.26, 0.17, 0.015),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+  );
+  screenBezel.position.set(-0.02, 0.095, 0.102);
+  controlBoxGroup.add(screenBezel);
+
+  const screenMesh3d = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.23, 0.14),
+    new THREE.MeshBasicMaterial({ map: lcd3dTexture })
+  );
+  screenMesh3d.position.set(-0.02, 0.095, 0.111);
+  controlBoxGroup.add(screenMesh3d);
+
+  const blackBtnMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.35 });
+  [
+    [-0.11, -0.04], // LCD
+    [-0.11, -0.15], // SET
+    [0.07, -0.04],  // UP
+    [0.07, -0.15]   // DOWN
+  ].forEach(([bx, by]) => {
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.018, 14), blackBtnMat);
+    cap.rotation.x = Math.PI / 2;
+    cap.position.set(bx, by, 0.105);
+    controlBoxGroup.add(cap);
+  });
+
+  const toggleLever3d = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.036, 10), chromeMat);
+  toggleLever3d.position.set(-0.02, -0.095, 0.114);
+  toggleLever3d.rotation.x = -0.35;
+  controlBoxGroup.add(toggleLever3d);
+
+  // Control Panel Button & Toggle Handlers (also sync 3D toggle lever)
+  btnLcd.addEventListener("click", () => {
+    systemState.lcdPage = (systemState.lcdPage + 1) % lcdPages.length;
+    const activePage = lcdPages[systemState.lcdPage];
+    if (activePage.key !== "main") {
+      systemState.draftThresholds[activePage.key] = systemState.thresholds[activePage.key];
+      ctrlHintEl.innerHTML = `Setting <strong>${activePage.title}</strong> &bull; Press <strong>UP/DOWN</strong> then <strong>SET</strong>`;
+    } else {
+      ctrlHintEl.innerHTML = `Press <strong>LCD</strong> to switch sensor thresholds &bull; <strong>UP/DOWN</strong> to adjust &bull; <strong>SET</strong> to save`;
+    }
+    renderLcdDisplay();
+  });
+
+  btnUp.addEventListener("click", () => {
+    const page = lcdPages[systemState.lcdPage];
+    if (page.key !== "main") {
+      const next = Math.min(page.max, +(systemState.draftThresholds[page.key] + page.step).toFixed(2));
+      systemState.draftThresholds[page.key] = next;
+      renderLcdDisplay();
+    } else if (systemState.mode === "MANUAL") {
+      if (!systemState.manualActuators.fan) systemState.manualActuators.fan = true;
+      else if (!systemState.manualActuators.pump) systemState.manualActuators.pump = true;
+      else systemState.manualActuators.lights = true;
+    }
+  });
+
+  btnDown.addEventListener("click", () => {
+    const page = lcdPages[systemState.lcdPage];
+    if (page.key !== "main") {
+      const next = Math.max(page.min, +(systemState.draftThresholds[page.key] - page.step).toFixed(2));
+      systemState.draftThresholds[page.key] = next;
+      renderLcdDisplay();
+    } else if (systemState.mode === "MANUAL") {
+      if (systemState.manualActuators.lights) systemState.manualActuators.lights = false;
+      else if (systemState.manualActuators.pump) systemState.manualActuators.pump = false;
+      else systemState.manualActuators.fan = false;
+    }
+  });
+
+  btnSet.addEventListener("click", () => {
+    const page = lcdPages[systemState.lcdPage];
+    if (page.key !== "main") {
+      systemState.thresholds[page.key] = systemState.draftThresholds[page.key];
+      systemState.savedFlashUntil = Date.now() + 1200;
+      renderLcdDisplay();
+    }
+  });
+
+  toggleModeBtn.addEventListener("click", () => {
+    systemState.mode = systemState.mode === "AUTO" ? "MANUAL" : "AUTO";
+    const isManual = systemState.mode === "MANUAL";
+    toggleModeBtn.classList.toggle("is-manual", isManual);
+    toggleLever3d.rotation.x = isManual ? 0.35 : -0.35;
+
+    if (isManual) {
+      ctrlHintEl.innerHTML = `<strong>MANUAL MODE:</strong> Use <strong>UP</strong> / <strong>DOWN</strong> on Main LCD to toggle Fan, Pump &amp; Lights`;
+    } else {
+      ctrlHintEl.innerHTML = `<strong>AUTO MODE:</strong> Greenhouse reacts automatically to your saved thresholds`;
+    }
+    renderLcdDisplay();
+  });
+
+  // =========================================================
+  // Interior Crops, Real Exhaust Fan, Connected Hose & Sensors
   // =========================================================
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c5338, roughness: 0.85 });
   const soilMat = new THREE.MeshStandardMaterial({ color: 0x3b281c, roughness: 0.95 });
   const leafMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.65 });
   const darkLeafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 });
 
-  // Two Raised Wooden Crop Beds
   [-0.56, 0.56].forEach((bx) => {
     const bedGroup = new THREE.Group();
     bedGroup.position.set(bx, 0.04, 0.15);
@@ -419,90 +786,227 @@ async function createPlantTechMuseum() {
     greenhouseGroup.add(bedGroup);
   });
 
-  // Central Water Tank / Pump Column & PVC Irrigation Pipes
+  // Real 3D Exhaust Fan Mounted Through the Back Wall Cutout
+  const fanAssembly = new THREE.Group();
+  fanAssembly.position.set(0, fanCenterY, -L / 2);
+  greenhouseGroup.add(fanAssembly);
+
+  const fanCasingMat = new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    roughness: 0.45,
+    metalness: 0.55
+  });
+  const fanBladeMat = new THREE.MeshStandardMaterial({
+    color: 0x0f172a,
+    roughness: 0.35,
+    metalness: 0.3
+  });
+  const fanGrilleMat = new THREE.MeshStandardMaterial({
+    color: 0xcbd5e1,
+    roughness: 0.25,
+    metalness: 0.85
+  });
+
+  const fanFrameShape = new THREE.Shape();
+  const fHalf = 0.25;
+  fanFrameShape.moveTo(-fHalf, -fHalf);
+  fanFrameShape.lineTo(fHalf, -fHalf);
+  fanFrameShape.lineTo(fHalf, fHalf);
+  fanFrameShape.lineTo(-fHalf, fHalf);
+  fanFrameShape.closePath();
+
+  const fanBore = new THREE.Path();
+  fanBore.absarc(0, 0, fanCutoutRadius - 0.005, 0, Math.PI * 2, true);
+  fanFrameShape.holes.push(fanBore);
+
+  const fanFrameGeo = new THREE.ExtrudeGeometry(fanFrameShape, {
+    depth: 0.14,
+    bevelEnabled: true,
+    bevelThickness: 0.008,
+    bevelSize: 0.008,
+    bevelSegments: 2
+  });
+  fanFrameGeo.translate(0, 0, -0.04);
+  const fanFrameMesh = new THREE.Mesh(fanFrameGeo, fanCasingMat);
+  fanFrameMesh.castShadow = true;
+  fanAssembly.add(fanFrameMesh);
+
+  const ductCyl = new THREE.Mesh(
+    new THREE.CylinderGeometry(fanCutoutRadius, fanCutoutRadius, 0.17, 28, 1, true),
+    new THREE.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.4,
+      metalness: 0.5,
+      side: THREE.DoubleSide
+    })
+  );
+  ductCyl.rotation.x = Math.PI / 2;
+  ductCyl.position.z = 0.025;
+  fanAssembly.add(ductCyl);
+
+  const fanRotor = new THREE.Group();
+  fanRotor.position.z = 0.03;
+  fanAssembly.add(fanRotor);
+
+  const motorHub = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.052, 0.052, 0.06, 18),
+    fanBladeMat
+  );
+  motorHub.rotation.x = Math.PI / 2;
+  fanRotor.add(motorHub);
+
+  for (let b = 0; b < 7; b++) {
+    const bladeHolder = new THREE.Group();
+    bladeHolder.rotation.z = (b / 7) * Math.PI * 2;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.14, 0.006), fanBladeMat);
+    blade.position.set(0, 0.11, 0);
+    blade.rotation.y = 0.46;
+    bladeHolder.add(blade);
+    fanRotor.add(bladeHolder);
+  }
+
+  [0.08, 0.13, 0.18].forEach((gr) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(gr, 0.0035, 8, 28), fanGrilleMat);
+    ring.position.z = 0.105;
+    fanAssembly.add(ring);
+  });
+  [0, Math.PI / 2].forEach((ang) => {
+    const crossBar = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.4, 8), fanGrilleMat);
+    crossBar.rotation.z = ang;
+    crossBar.position.z = 0.105;
+    fanAssembly.add(crossBar);
+  });
+
+  for (let ly = -0.16; ly <= 0.16; ly += 0.053) {
+    const louver = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.012, 0.045), fanCasingMat);
+    louver.position.set(0, ly, -0.055);
+    louver.rotation.x = 0.48;
+    fanAssembly.add(louver);
+  }
+
+  // Rear Irrigation Pump & Fully Connected PVC Hose Pipeline
   const tankMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4, metalness: 0.2 });
   const darkCapMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
-  const tankBase = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.88, 0.34), tankMat);
-  tankBase.position.set(0, 0.48, -0.35);
+  const pumpZ = -L / 2 + 0.28;
+
+  const tankBase = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.82, 0.34), tankMat);
+  tankBase.position.set(0, 0.45, pumpZ);
   tankBase.castShadow = true;
   greenhouseGroup.add(tankBase);
 
-  const tankCap = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.16, 20), darkCapMat);
-  tankCap.position.set(0, 0.99, -0.35);
+  const tankCap = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.15, 20), darkCapMat);
+  tankCap.position.set(0, 0.93, pumpZ);
   greenhouseGroup.add(tankCap);
 
-  const pipeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35 });
-  [-0.56, 0.56].forEach((px) => {
-    const branchPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 2.3, 12), pipeMat);
-    branchPipe.rotation.x = Math.PI / 2;
-    branchPipe.position.set(px, 0.72, 0.15);
-    greenhouseGroup.add(branchPipe);
+  const hoseMat = new THREE.MeshStandardMaterial({
+    color: 0xe2e8f0,
+    emissive: 0x000000,
+    roughness: 0.35
+  });
+  const hoseR = 0.02;
+  const hoseY = 0.43;
+  const pumpOutZ = pumpZ + 0.17;
+  const manifoldZ = -1.22;
 
-    const crossPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.56, 12), pipeMat);
-    crossPipe.rotation.z = Math.PI / 2;
-    crossPipe.position.set(px * 0.5, 0.72, -0.35);
-    greenhouseGroup.add(crossPipe);
+  function addPipeSegment(p1, p2, radius = hoseR) {
+    const dir = new THREE.Vector3().subVectors(p2, p1);
+    const len = dir.length();
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 14), hoseMat);
+    pipe.position.copy(p1).add(p2).multiplyScalar(0.5);
+    pipe.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    pipe.castShadow = true;
+    greenhouseGroup.add(pipe);
+
+    [p1, p2].forEach((pt) => {
+      const joint = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.18, 12, 12), hoseMat);
+      joint.position.copy(pt);
+      greenhouseGroup.add(joint);
+    });
+  }
+
+  addPipeSegment(new THREE.Vector3(0, hoseY, pumpOutZ), new THREE.Vector3(0, hoseY, manifoldZ));
+  [-0.56, 0.56].forEach((px) => {
+    addPipeSegment(new THREE.Vector3(0, hoseY, manifoldZ), new THREE.Vector3(px, hoseY, manifoldZ));
+    addPipeSegment(new THREE.Vector3(px, hoseY, manifoldZ), new THREE.Vector3(px, hoseY, 1.45));
   });
 
-  // Left-Side Arduino + GSM Control Panel Box
-  const ctrlEnclosure = new THREE.Mesh(
-    new THREE.BoxGeometry(0.18, 0.56, 0.42),
-    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45 })
-  );
-  ctrlEnclosure.position.set(-W / 2 + 0.12, 1.15, 1.05);
-  greenhouseGroup.add(ctrlEnclosure);
+  // 2 Overhead Hanging Grow Light Fixtures
+  const shadeMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.3 });
+  const bulbMat = new THREE.MeshStandardMaterial({
+    color: 0xfef08a,
+    emissive: 0xfde047,
+    emissiveIntensity: 0.85
+  });
 
-  const ctrlGreenFace = new THREE.Mesh(
-    new THREE.BoxGeometry(0.03, 0.48, 0.34),
-    new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.35 })
-  );
-  ctrlGreenFace.position.set(-W / 2 + 0.21, 1.15, 1.05);
-  greenhouseGroup.add(ctrlGreenFace);
+  [-0.78, 0.78].forEach((lz) => {
+    const lightGroup = new THREE.Group();
+    lightGroup.position.set(0, 0, lz);
 
-  const lcdScreen = new THREE.Mesh(
-    new THREE.BoxGeometry(0.035, 0.14, 0.2),
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x0284c7, emissiveIntensity: 0.45 })
-  );
-  lcdScreen.position.set(-W / 2 + 0.215, 1.22, 1.05);
-  greenhouseGroup.add(lcdScreen);
+    const lightRod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.32, 10), darkCapMat);
+    lightRod.position.y = 2.22;
+    lightGroup.add(lightRod);
 
-  // Rear Exhaust Ventilation Fan Unit
-  const fanHousing = new THREE.Mesh(
-    new THREE.BoxGeometry(0.46, 0.46, 0.18),
-    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.4 })
-  );
-  fanHousing.position.set(0, 1.48, -L / 2 + 0.12);
-  greenhouseGroup.add(fanHousing);
+    const lightShade = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.14, 20), shadeMat);
+    lightShade.position.y = 2.04;
+    lightGroup.add(lightShade);
 
-  const fanRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.17, 0.022, 12, 24),
-    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.3 })
-  );
-  fanRing.position.set(0, 1.48, -L / 2 + 0.22);
-  greenhouseGroup.add(fanRing);
+    const growBulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 12), bulbMat);
+    growBulb.position.y = 1.97;
+    lightGroup.add(growBulb);
 
-  // Overhead Hanging Grow Light Fixture
-  const lightRod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.32, 10), darkCapMat);
-  lightRod.position.set(0, 2.22, 0.35);
-  greenhouseGroup.add(lightRod);
+    greenhouseGroup.add(lightGroup);
+  });
 
-  const lightShade = new THREE.Mesh(
-    new THREE.ConeGeometry(0.18, 0.14, 20),
-    new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.3 })
-  );
-  lightShade.position.set(0, 2.04, 0.35);
-  greenhouseGroup.add(lightShade);
+  // Upper Side Eave Sensors (Both Sides Before Roof): DHT22 + LDR
+  const pcbMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.45, metalness: 0.25 });
+  const dhtBlueMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35 });
+  const ldrCellMat = new THREE.MeshStandardMaterial({
+    color: 0xf97316,
+    emissive: 0xea580c,
+    emissiveIntensity: 0.25,
+    roughness: 0.3
+  });
 
-  const growBulb = new THREE.Mesh(
-    new THREE.SphereGeometry(0.08, 16, 12),
-    new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfde047, emissiveIntensity: 0.85 })
-  );
-  growBulb.position.set(0, 1.97, 0.35);
-  greenhouseGroup.add(growBulb);
+  function createSensorPair(sideSign) {
+    const pairGroup = new THREE.Group();
+    pairGroup.position.set(sideSign * (W / 2 - 0.045), eaveH - 0.08, 0.0);
 
-  // =========================================================
+    const dhtGroup = new THREE.Group();
+    dhtGroup.position.set(0, 0, -0.32);
+    dhtGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.14, 0.09), pcbMat));
+
+    const dhtBody = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.095, 0.072), dhtBlueMat);
+    dhtBody.position.set(-sideSign * 0.025, 0.015, 0);
+    dhtGroup.add(dhtBody);
+
+    [-0.015, 0.015].forEach((sz) => {
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.055, 0.012), darkCapMat);
+      slit.position.set(-sideSign * 0.025, 0.018, sz);
+      dhtGroup.add(slit);
+    });
+    pairGroup.add(dhtGroup);
+
+    const ldrGroup = new THREE.Group();
+    ldrGroup.position.set(0, 0, 0.32);
+    ldrGroup.add(new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.12, 0.08), pcbMat));
+
+    const trimPot = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.032, 0.032), dhtBlueMat);
+    trimPot.position.set(-sideSign * 0.02, -0.02, 0);
+    ldrGroup.add(trimPot);
+
+    const ldrDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.022, 16), ldrCellMat);
+    ldrDisc.rotation.z = Math.PI / 2;
+    ldrDisc.position.set(-sideSign * 0.024, 0.028, 0);
+    ldrGroup.add(ldrDisc);
+
+    pairGroup.add(ldrGroup);
+    greenhouseGroup.add(pairGroup);
+  }
+
+  createSensorPair(-1);
+  createSensorPair(1);
+
   // Exterior Solar Power & Battery Enclosure (Right Side)
-  // =========================================================
   const solarUnit = new THREE.Group();
   solarUnit.position.set(W / 2 + 0.72, 0, 0.85);
   greenhouseGroup.add(solarUnit);
@@ -531,7 +1035,6 @@ async function createPlantTechMuseum() {
   cabinet.receiveShadow = true;
   solarUnit.add(cabinet);
 
-  // Solar Panel with Cell Grid Texture
   const pvCanvas = document.createElement("canvas");
   pvCanvas.width = 512;
   pvCanvas.height = 512;
@@ -574,10 +1077,113 @@ async function createPlantTechMuseum() {
   solarPanelGroup.add(panelCells);
 
   // =========================================================
+  // Control Panel Drawer Open / Focus & Door Interactions
+  // =========================================================
+  let doorOpen = false;
+  let doorCurrentAngle = 0;
+  let ctrlPanelOpen = false;
+
+  function openControlPanel(focusCamera = true) {
+    ctrlPanelOpen = true;
+    ctrlDrawer.classList.add("is-open");
+    controlPanelBtn.textContent = "Hide Panel";
+    renderLcdDisplay();
+
+    if (focusCamera) {
+      desiredLookTarget.set(-0.35, 1.08, L / 2);
+      targetOrbit.theta = -0.18;
+      targetOrbit.phi = 1.48;
+      targetOrbit.radius = 2.65;
+    }
+  }
+
+  function closeControlPanel() {
+    ctrlPanelOpen = false;
+    ctrlDrawer.classList.remove("is-open");
+    controlPanelBtn.textContent = "Control Panel";
+  }
+
+  controlPanelBtn.addEventListener("click", () => {
+    if (ctrlPanelOpen) closeControlPanel();
+    else openControlPanel(true);
+  });
+
+  closeCtrlBtn.addEventListener("click", closeControlPanel);
+
+  function setDoorState(openState) {
+    doorOpen = openState;
+    toggleDoorBtn.textContent = doorOpen ? "Close Door" : "Open Door";
+  }
+
+  toggleDoorBtn.addEventListener("click", () => setDoorState(!doorOpen));
+
+  const raycaster = new THREE.Raycaster();
+  const pointerNDC = new THREE.Vector2();
+
+  stage.addEventListener("pointerdown", (e) => {
+    // Do NOT capture pointer or orbit if clicking inside the Control Panel drawer
+    if (e.target.closest(".pt-ctrl-drawer")) return;
+
+    isDragging = true;
+    pointerDownPos = { x: e.clientX, y: e.clientY };
+    lastPointer = { x: e.clientX, y: e.clientY };
+    stage.setPointerCapture(e.pointerId);
+  });
+
+  stage.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - lastPointer.x;
+    const dy = e.clientY - lastPointer.y;
+    lastPointer = { x: e.clientX, y: e.clientY };
+
+    targetOrbit.theta -= dx * 0.0085;
+    targetOrbit.phi = Math.max(0.25, Math.min(Math.PI * 0.485, targetOrbit.phi - dy * 0.0075));
+  });
+
+  stage.addEventListener("pointerup", (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    if (stage.hasPointerCapture(e.pointerId)) {
+      stage.releasePointerCapture(e.pointerId);
+    }
+
+    const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+    if (dist < 6) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+
+      const ctrlHits = raycaster.intersectObjects(controlBoxGroup.children, true);
+      if (ctrlHits.length > 0) {
+        openControlPanel(true);
+        return;
+      }
+
+      const doorHits = raycaster.intersectObjects(doorPivot.children, true);
+      if (doorHits.length > 0) {
+        setDoorState(!doorOpen);
+      }
+    }
+  });
+
+  stage.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.target.closest(".pt-ctrl-drawer")) return;
+      e.preventDefault();
+      targetOrbit.radius = Math.max(2.1, Math.min(12.0, targetOrbit.radius + e.deltaY * 0.0045));
+    },
+    { passive: false }
+  );
+
+  // =========================================================
   // Pop-Up Window Open / Close / Reset & Render Loop
   // =========================================================
   let isOpen = false;
   let animFrameId = null;
+  let fanCurrentSpeed = 0.06;
+  let lastClockTick = 0;
 
   function resizeViewport() {
     const { width, height } = getStageSize();
@@ -588,15 +1194,35 @@ async function createPlantTechMuseum() {
     }
   }
 
-  function renderLoop() {
+  function renderLoop(now = 0) {
     if (!isOpen) return;
     animFrameId = requestAnimationFrame(renderLoop);
 
-    // Smooth damping for orbit & zoom
+    if (now - lastClockTick > 1000) {
+      lastClockTick = now;
+      renderLcdDisplay();
+    }
+
     currentOrbit.theta += (targetOrbit.theta - currentOrbit.theta) * 0.12;
     currentOrbit.phi += (targetOrbit.phi - currentOrbit.phi) * 0.12;
     currentOrbit.radius += (targetOrbit.radius - currentOrbit.radius) * 0.12;
+    currentLookTarget.lerp(desiredLookTarget, 0.12);
     updateCameraFromOrbit();
+
+    const targetDoorAngle = doorOpen ? Math.PI * 0.56 : 0;
+    doorCurrentAngle += (targetDoorAngle - doorCurrentAngle) * 0.12;
+    doorPivot.rotation.y = doorCurrentAngle;
+
+    const active = getActiveActuators();
+
+    const targetFanSpeed = active.fan ? 0.14 : 0.0;
+    fanCurrentSpeed += (targetFanSpeed - fanCurrentSpeed) * 0.06;
+    fanRotor.rotation.z += fanCurrentSpeed;
+
+    bulbMat.emissiveIntensity = active.lights ? 1.15 : 0.08;
+
+    hoseMat.emissive.setHex(active.pump ? 0x0284c7 : 0x000000);
+    hoseMat.emissiveIntensity = active.pump ? 0.45 : 0;
 
     renderer.render(scene, camera);
   }
@@ -605,6 +1231,7 @@ async function createPlantTechMuseum() {
     isOpen = true;
     backdrop.classList.add("is-open");
     document.body.style.overflow = "hidden";
+    renderLcdDisplay();
     requestAnimationFrame(() => {
       resizeViewport();
       renderLoop();
@@ -619,13 +1246,13 @@ async function createPlantTechMuseum() {
   }
 
   function resetView() {
+    desiredLookTarget.copy(defaultLookTarget);
     Object.assign(targetOrbit, defaultOrbit);
   }
 
   resetBtn.addEventListener("click", resetView);
   closeBtn.addEventListener("click", close);
 
-  // Close when clicking outside the pop-up window
   backdrop.addEventListener("click", (e) => {
     if (!windowEl.contains(e.target)) close();
   });
@@ -638,5 +1265,6 @@ async function createPlantTechMuseum() {
     if (isOpen) resizeViewport();
   });
 
+  renderLcdDisplay();
   return { open, close, resetView };
 }

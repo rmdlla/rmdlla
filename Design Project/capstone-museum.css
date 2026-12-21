@@ -492,3 +492,254 @@ Floating Pop-Up Window: PLANT-TECH 3D Greenhouse Viewer
     padding: 0.36rem 0.75rem;
   }
 }
+
+/*
+=====================================================
+Interactive PLANT-TECH Control Panel Close-Up Overlay
+=====================================================
+*/
+.pt-ctrl-drawer {
+  position: absolute;
+  top: 50%;
+  right: 1.5rem;
+  transform: translateY(-50%) translateX(24px);
+  z-index: 20;
+  width: min(350px, 90vw);
+  padding: 1.15rem 1.25rem 1.3rem;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #e5e7eb 0%, #cbd5e1 100%);
+  border: 3px solid #16a34a;
+  box-shadow:
+    0 24px 55px rgba(0, 0, 0, 0.72),
+    inset 0 2px 1px rgba(255, 255, 255, 0.85),
+    inset 0 -3px 6px rgba(15, 23, 42, 0.25);
+  color: #0f172a;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.3s ease,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.3s ease;
+}
+
+.pt-ctrl-drawer.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(-50%) translateX(0);
+}
+
+.pt-ctrl-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+/* Authentic Framed "PLANT TECH" Placard */
+.pt-placard-title {
+  padding: 0.22rem 0.75rem;
+  background: #ffffff;
+  border: 2px solid #111827;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #090d16;
+}
+
+.pt-ctrl-close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid #475569;
+  background: #f1f5f9;
+  color: #1e293b;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.pt-ctrl-close-btn:hover {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+}
+
+/* 20x4 Blue Backlit Character LCD Module */
+.pt-lcd-bezel {
+  padding: 8px;
+  border-radius: 8px;
+  background: #111827;
+  border: 2px solid #334155;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85);
+  margin-bottom: 1rem;
+}
+
+.pt-lcd-screen {
+  background: radial-gradient(circle at 50% 45%, #2546f0 0%, #172bc4 100%);
+  border: 1.5px solid #0c1775;
+  border-radius: 4px;
+  padding: 0.55rem 0.65rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.48;
+  color: #e0f2fe;
+  text-shadow: 0 0 6px rgba(224, 242, 254, 0.65);
+  letter-spacing: 0.03em;
+  min-height: 98px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  user-select: none;
+}
+
+.pt-lcd-row {
+  display: flex;
+  justify-content: space-between;
+  white-space: pre;
+}
+
+/* 5-Dots Dice Control Layout (Left: LCD/SET, Center: AUTO/MANUAL Toggle, Right: UP/DOWN) */
+.pt-dice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1fr;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.35rem 0.15rem;
+}
+
+.pt-dice-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.05rem;
+}
+
+.pt-btn-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.32rem;
+}
+
+.pt-placard-label {
+  padding: 0.12rem 0.48rem;
+  background: #ffffff;
+  border: 1.5px solid #111827;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #090d16;
+  white-space: nowrap;
+}
+
+/* Realistic Tactile Black Pushbutton with Hex Nut Base */
+.pt-tactile-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid #94a3b8;
+  background: radial-gradient(circle at 35% 30%, #334155 0%, #090d16 78%);
+  box-shadow:
+    0 4px 0 #475569,
+    0 6px 10px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.pt-tactile-btn:active,
+.pt-tactile-btn.is-pressed {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #475569,
+    0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+/* Center Metal Bat-Handle Toggle Switch (AUTO / MANUAL) */
+.pt-toggle-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.pt-metal-toggle {
+  position: relative;
+  width: 44px;
+  height: 62px;
+  border-radius: 10px;
+  border: 2px solid #64748b;
+  background: linear-gradient(180deg, #cbd5e1 0%, #94a3b8 100%);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.8), 0 3px 8px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pt-toggle-nut {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f8fafc, #64748b);
+  border: 2px solid #475569;
+  position: relative;
+}
+
+.pt-toggle-bat {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 26px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #94a3b8 0%, #f8fafc 45%, #475569 100%);
+  border: 1px solid #334155;
+  transform-origin: center bottom;
+  transform: translate(-50%, -95%) rotate(0deg);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+.pt-metal-toggle.is-manual .pt-toggle-bat {
+  transform: translate(-50%, -5%) rotate(180deg);
+}
+
+.pt-ctrl-hint {
+  margin-top: 0.75rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid rgba(15, 23, 42, 0.14);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.66rem;
+  line-height: 1.45;
+  color: #334155;
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .pt-ctrl-drawer {
+    top: auto;
+    bottom: 0.85rem;
+    right: 50%;
+    transform: translateX(50%) translateY(20px);
+    width: min(340px, 92vw);
+    padding: 0.9rem 1rem;
+  }
+
+  .pt-ctrl-drawer.is-open {
+    transform: translateX(50%) translateY(0);
+  }
+}
