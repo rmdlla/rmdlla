@@ -7,7 +7,7 @@ Section 0: Design Tokens & Theme Variables
 :root,
 [data-theme="dark"] {
   --bg: #0c0d10;
-  --bg-alt: #12141a;
+  --bg-alt: rgba(255, 255, 255, 0.015);
   --preloader-bg: radial-gradient(circle at center, #181a20 0%, #0c0d10 75%);
   --card: #161820;
   --border: rgba(255, 255, 255, 0.09);
@@ -18,7 +18,7 @@ Section 0: Design Tokens & Theme Variables
   --accent-glow: rgba(56, 189, 248, 0.22);
   --btn-primary-text: #090a0d;
   --tag-bg: rgba(255, 255, 255, 0.04);
-  --grid-line: rgba(255, 255, 255, 0.035);
+  --grid-line: rgba(255, 255, 255, 0.04);
 
   /* Ultra-Transparent Soft Glass (Dark) */
   --glass-bg: linear-gradient(
@@ -38,7 +38,7 @@ Section 0: Design Tokens & Theme Variables
 /* Light Mode — Warm Alabaster & Crystal-Clear Liquid Soft Glass */
 [data-theme="light"] {
   --bg: #f8f9fa;
-  --bg-alt: #f1f3f5;
+  --bg-alt: rgba(17, 19, 24, 0.02);
   --preloader-bg: radial-gradient(circle at center, #ffffff 0%, #eef0f3 75%);
   --card: #ffffff;
   --border: rgba(0, 0, 0, 0.08);
@@ -49,7 +49,7 @@ Section 0: Design Tokens & Theme Variables
   --accent-glow: rgba(2, 132, 199, 0.16);
   --btn-primary-text: #ffffff;
   --tag-bg: rgba(0, 0, 0, 0.04);
-  --grid-line: rgba(17, 19, 24, 0.045);
+  --grid-line: rgba(17, 19, 24, 0.048);
 
   /* Ultra-Transparent Soft Glass (Light) */
   --glass-bg: linear-gradient(
@@ -68,7 +68,7 @@ Section 0: Design Tokens & Theme Variables
 
 /*
 ========================
-Section 1: Global Reset & Base Layout
+Section 1: Global Reset & Full-Page Grid Background
 ========================
 */
 *,
@@ -86,6 +86,10 @@ html {
 body {
   font-family: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
   background-color: var(--bg);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 56px 56px;
   color: var(--text);
   line-height: 1.6;
   transition: background-color 0.35s ease, color 0.35s ease;
@@ -364,19 +368,6 @@ Section 4: Home Screen (Split Hero & Portrait Card)
   overflow: hidden;
 }
 
-.hero-grid-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse at center, black 45%, transparent 82%);
-  -webkit-mask-image: radial-gradient(ellipse at center, black 45%, transparent 82%);
-  pointer-events: none;
-}
-
 .hero-split {
   position: relative;
   z-index: 1;
@@ -637,7 +628,7 @@ Section 4: Home Screen (Split Hero & Portrait Card)
 
 /*
 ========================
-Section 5: About Me & 3D Interactive Lanyard ID Badge
+Section 5: About Me, Soft-Glass Summary & 3D Interactive Lanyard ID Badge
 ========================
 */
 .about-section {
@@ -649,7 +640,12 @@ Section 5: About Me & 3D Interactive Lanyard ID Badge
   position: relative;
 }
 
+.about-section > .container > .section-title {
+  margin-bottom: 1.25rem;
+}
+
 .about-split {
+  position: relative;
   display: grid;
   grid-template-columns: 1.12fr 0.88fr;
   gap: 2.25rem;
@@ -659,144 +655,51 @@ Section 5: About Me & 3D Interactive Lanyard ID Badge
 .about-left {
   display: flex;
   flex-direction: column;
-  gap: 1.35rem;
+  justify-content: center;
 }
 
-.about-summary-card,
-.education-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 1.85rem;
-  transition: border-color 0.25s ease, background-color 0.35s ease;
-}
-
-.about-summary-card:hover,
-.education-card:hover {
-  border-color: rgba(56, 189, 248, 0.35);
-}
-
+/* Liquid Soft-Glass Summary Container */
 .about-summary-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px) saturate(135%);
+  -webkit-backdrop-filter: blur(10px) saturate(135%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 1.5px 1px var(--glass-top-edge),
+    inset 0 -1.5px 2px var(--glass-bottom-edge);
+  border-radius: 20px;
+  padding: 2.1rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.15rem;
   color: var(--text-muted);
-  font-size: 0.98rem;
-  line-height: 1.72;
+  font-size: 1rem;
+  line-height: 1.78;
+  transition: border-color 0.25s ease, box-shadow 0.35s ease;
+}
+
+.about-summary-card:hover {
+  border-color: rgba(56, 189, 248, 0.38);
 }
 
 .about-summary-card strong {
   color: var(--text);
 }
 
-.edu-top {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  margin-bottom: 1.25rem;
-}
-
-.edu-icon-box {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--tag-bg);
-  border: 1px solid var(--border);
-  color: var(--accent);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.edu-icon-box svg {
-  width: 22px;
-  height: 22px;
-}
-
-.edu-label {
-  display: block;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  color: var(--accent);
-  margin-bottom: 0.2rem;
-}
-
-.edu-degree {
-  font-size: 1.08rem;
-  font-weight: 700;
-  color: var(--text);
-  margin-bottom: 0.2rem;
-}
-
-.edu-school {
-  font-size: 0.9rem;
-  color: var(--text-muted);
-}
-
-.edu-award-box {
-  padding: 1rem 1.15rem;
-  border-radius: 12px;
-  background: var(--tag-bg);
-  border: 1px solid var(--border);
-}
-
-.award-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--accent);
-  margin-bottom: 0.45rem;
-}
-
-.award-badge svg {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-
-.award-desc {
-  font-size: 0.9rem;
-  color: var(--text-muted);
-  line-height: 1.6;
-}
-
-.award-desc strong {
-  color: var(--text);
-}
-
-.inline-project-link {
-  display: inline-block;
-  margin-left: 0.4rem;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.78rem;
-  color: var(--accent);
-  text-decoration: none;
-  border-bottom: 1px dashed var(--accent);
-  transition: opacity 0.2s ease;
-}
-
-.inline-project-link:hover {
-  opacity: 0.8;
-}
-
-/* Right Side & Full-Section 3D WebGL Lanyard Stage (Swings Over Left Text Without Clipping) */
+/* Right Side & 3D WebGL Lanyard Stage (Centered beside Summary) */
 .about-right {
-  min-height: 600px;
+  min-height: 460px;
   pointer-events: none;
 }
 
 .lanyard-stage {
   position: absolute;
-  top: -30px;
+  top: -75px;
   left: 50%;
   transform: translateX(-50%);
   width: 100vw;
-  height: calc(100% + 90px);
+  height: calc(100% + 120px);
   z-index: 25;
   pointer-events: none;
   touch-action: none;
@@ -813,7 +716,7 @@ Section 5: About Me & 3D Interactive Lanyard ID Badge
 
 @media (max-width: 860px) {
   .about-right {
-    min-height: 540px;
+    min-height: 500px;
   }
 
   .lanyard-stage {
@@ -822,7 +725,7 @@ Section 5: About Me & 3D Interactive Lanyard ID Badge
     left: 0;
     transform: none;
     width: 100%;
-    height: 540px;
+    height: 500px;
   }
 }
 
@@ -1070,7 +973,7 @@ Section 10: Responsive Tablet & Mobile
   }
 
   .lanyard-stage {
-    height: 560px;
+    height: 520px;
   }
 }
 

@@ -1,0 +1,302 @@
+/*
+=====================================================
+Education Transparent Soft-Glass Flippable Folder
+=====================================================
+*/
+.education-subblock {
+  margin-top: 3.5rem;
+  padding-top: 0.75rem;
+}
+
+.edu-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(1.65rem, 3vw, 2.05rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 2.1rem;
+}
+
+.edu-heading-icon {
+  width: 32px;
+  height: 32px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+/* 3D Perspective Container */
+.edu-folder-scene {
+  display: flex;
+  justify-content: center;
+  perspective: 1600px;
+}
+
+.edu-folder-3d {
+  position: relative;
+  width: 100%;
+  max-width: 580px;
+  transform-style: preserve-3d;
+  transition:
+    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+
+.edu-folder-3d.is-flipped {
+  transform: rotateY(180deg);
+}
+
+/* Front & Back Folder Faces — Ultra-Transparent Liquid Soft Glass */
+.edu-folder-face {
+  width: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.edu-folder-back {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  transform: rotateY(180deg);
+}
+
+/* Folder Top Tab Silhouette */
+.edu-folder-tab {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 1.05rem;
+  margin-left: 14px;
+  border-radius: 14px 14px 0 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+
+  background: var(--glass-bg);
+  backdrop-filter: blur(4px) saturate(130%);
+  -webkit-backdrop-filter: blur(4px) saturate(130%);
+  border: 1px solid var(--glass-border);
+  border-bottom: none;
+  box-shadow: inset 0 1px 0 var(--glass-top-edge);
+}
+
+.edu-folder-tab-back {
+  align-self: flex-end;
+  margin-left: 0;
+  margin-right: 14px;
+}
+
+/* Main Folder Body — Crystal-Clear Soft Glass */
+.edu-folder-body {
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(4px) saturate(135%);
+  -webkit-backdrop-filter: blur(4px) saturate(135%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 1.5px 1px var(--glass-top-edge),
+    inset 0 -1.5px 2px var(--glass-bottom-edge);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.edu-folder-3d:hover .edu-folder-body {
+  border-color: rgba(56, 189, 248, 0.42);
+}
+
+.edu-folder-inner {
+  border-radius: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  padding: 1.75rem 1.85rem;
+  font-family: 'JetBrains Mono', monospace;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.edu-top-row,
+.edu-back-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.edu-card-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--text);
+  margin-bottom: 0.35rem;
+}
+
+.edu-card-date {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+/* Award Metric Line — Aligned Left */
+.edu-card-metric {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 1.15rem;
+}
+
+.edu-card-metric svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+
+.edu-card-details {
+  font-size: 0.85rem;
+  line-height: 1.72;
+  color: var(--text-muted);
+  margin-bottom: 0;
+}
+
+.edu-card-details strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Back Side Styling */
+.edu-back-kicker {
+  display: block;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  margin-bottom: 0.2rem;
+}
+
+.edu-back-title {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.edu-back-preview-box {
+  padding: 1rem 1.15rem;
+  border-radius: 12px;
+  background: var(--glass-hover);
+  border: 1px solid var(--border);
+  margin-bottom: 1rem;
+}
+
+.edu-preview-badge-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 0.55rem;
+}
+
+.edu-back-summary {
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin-bottom: 0.8rem;
+}
+
+.edu-back-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.edu-back-chips span {
+  font-size: 0.72rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 6px;
+  background: var(--tag-bg);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+/* Future Slots for Photo Op & Certification */
+.edu-archive-slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+}
+
+.edu-slot-card {
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  border: 1px dashed var(--glass-border);
+  background: rgba(255, 255, 255, 0.015);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.edu-slot-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.edu-slot-status {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.edu-folder-footer {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.edu-launch-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.68rem 1.2rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.edu-launch-btn:hover {
+  background: var(--accent);
+  color: var(--btn-primary-text);
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+
+@media (max-width: 560px) {
+  .edu-folder-inner {
+    padding: 1.35rem 1.25rem;
+  }
+
+  .edu-archive-slots {
+    grid-template-columns: 1fr;
+  }
+}

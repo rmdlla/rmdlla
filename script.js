@@ -148,7 +148,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /*
   ========================
-  Section 5: About Me — Full-Width 3D WebGL Lanyard Badge (Swings Over Content!)
+  Section 5: About Me — Full-Width 3D WebGL Lanyard Badge (Still Until Stretched/Dragged)
   ========================
   */
   initVercel3DLanyard();
@@ -165,7 +165,7 @@ async function initVercel3DLanyard() {
 
   const getSize = () => ({
     width: container.clientWidth || window.innerWidth,
-    height: container.clientHeight || 680
+    height: container.clientHeight || 580
   });
 
   let { width, height } = getSize();
@@ -182,7 +182,7 @@ async function initVercel3DLanyard() {
   renderer.toneMappingExposure = 1.05;
   container.appendChild(renderer.domElement);
 
-  // Studio Lighting (balanced so Light Mode white/alabaster text never washes out)
+  // Studio Lighting
   const ambientLight = new THREE.AmbientLight(0xffffff, 1.45);
   scene.add(ambientLight);
 
@@ -216,7 +216,7 @@ async function initVercel3DLanyard() {
     ctx.closePath();
   }
 
-  // Generate High-DPI Front & Back Card Textures (High Contrast in Both Light & Dark Modes)
+  // Generate High-DPI Front & Back Card Textures
   function createCardTextures(portraitImg) {
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
     const W = 768;
@@ -228,7 +228,6 @@ async function initVercel3DLanyard() {
     frontCanvas.height = H;
     const fCtx = frontCanvas.getContext("2d");
 
-    // Card Base (Cool Alabaster in Light Mode so studio light doesn't wash out text)
     fCtx.fillStyle = isLight ? "#e6ecf4" : "#141720";
     fCtx.fillRect(0, 0, W, H);
 
@@ -238,13 +237,12 @@ async function initVercel3DLanyard() {
     fCtx.fillStyle = topGlow;
     fCtx.fillRect(0, 0, W, H);
 
-    // Outer Border
     fCtx.strokeStyle = isLight ? "rgba(15, 23, 42, 0.28)" : "rgba(255, 255, 255, 0.16)";
     fCtx.lineWidth = 4;
     roundRect(fCtx, 18, 18, W - 36, H - 36, 44);
     fCtx.stroke();
 
-    // Header Bar ("DEV // PASS" & "2026")
+    // Header Bar
     fCtx.font = "700 25px 'JetBrains Mono', monospace";
     fCtx.fillStyle = isLight ? "#0369a1" : "#38bdf8";
     fCtx.textAlign = "left";
@@ -279,7 +277,7 @@ async function initVercel3DLanyard() {
     roundRect(fCtx, imgX, imgY, imgW, imgH, 32);
     fCtx.stroke();
 
-    // Name & Role (High-Contrast Dark Ink in Light Mode)
+    // Name & Role
     fCtx.textAlign = "center";
     fCtx.fillStyle = isLight ? "#090d16" : "#f8fafc";
     fCtx.font = "700 44px 'Space Grotesk', sans-serif";
@@ -437,7 +435,7 @@ async function initVercel3DLanyard() {
     ctx.fillRect(0, 6, 512, 4);
     ctx.fillRect(0, 118, 512, 4);
 
-    // Custom Lanyard Print: "JJ Rmdlla // Dev"
+    // Custom Lanyard Print
     ctx.fillStyle = "#f4f4f6";
     ctx.font = "700 28px 'JetBrains Mono', monospace";
     ctx.textAlign = "center";
@@ -593,17 +591,14 @@ async function initVercel3DLanyard() {
   clipGroup.position.set(0, 0, 0);
   cardGroup.add(clipGroup);
 
-  // 1. Folded Fabric Crimp Sleeve (cleanly terminates the woven lanyard strap at y = +0.21)
   const fabricCrimp = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.08, 0.045), crimpMat);
   fabricCrimp.position.y = 0.21;
   clipGroup.add(fabricCrimp);
 
-  // Metallic Pinch Clamp gripping the folded strap
   const metalClamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.055, 0.055), metalMat);
   metalClamp.position.y = 0.155;
   clipGroup.add(metalClamp);
 
-  // 2. Swivel Barrel + Split Keyring
   const swivelBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.06, 16), darkMetalMat);
   swivelBarrel.position.y = 0.105;
   clipGroup.add(swivelBarrel);
@@ -612,7 +607,6 @@ async function initVercel3DLanyard() {
   ringMesh.position.y = 0.035;
   clipGroup.add(ringMesh);
 
-  // 3. Curved Lobster Clasp Hook passing THROUGH the card's punched slot hole
   const claspBody = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.08, 16), metalMat);
   claspBody.position.y = -0.035;
   clipGroup.add(claspBody);
@@ -622,7 +616,7 @@ async function initVercel3DLanyard() {
   hookLoop.position.set(0, -0.125, 0);
   clipGroup.add(hookLoop);
 
-  // 3D Woven Lanyard Ribbon (CatmullRomCurve3 — Glitch-Free Vertex Mapping)
+  // 3D Woven Lanyard Ribbon
   const curve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(),
     new THREE.Vector3(),
@@ -645,16 +639,17 @@ async function initVercel3DLanyard() {
   bandMesh.frustumCulled = false;
   scene.add(bandMesh);
 
-  // 4-Joint Rope Chain anchored above the right column (.about-right)
+  // 4-Joint Rope Chain — Starts Tucked Above View Until #about Is Reached
   let anchorX = getAnchorWorldX();
-  const anchorY = 3.35;
-  const segLength = 0.66;
+  const anchorY = 3.1;
+  const segLength = 0.62;
+  let hasDropped = false;
 
   const joints = [
-    { pos: new THREE.Vector3(anchorX, anchorY, 0), old: new THREE.Vector3(anchorX, anchorY, 0), fixed: true },
-    { pos: new THREE.Vector3(anchorX, anchorY - segLength, 0), old: new THREE.Vector3(anchorX, anchorY - segLength, 0), fixed: false },
-    { pos: new THREE.Vector3(anchorX, anchorY - segLength * 2, 0), old: new THREE.Vector3(anchorX, anchorY - segLength * 2, 0), fixed: false },
-    { pos: new THREE.Vector3(anchorX, anchorY - segLength * 3, 0), old: new THREE.Vector3(anchorX, anchorY - segLength * 3, 0), fixed: false }
+    { pos: new THREE.Vector3(anchorX, anchorY + 3.4, 0), old: new THREE.Vector3(anchorX, anchorY + 3.4, 0), fixed: true },
+    { pos: new THREE.Vector3(anchorX, anchorY + 3.4, 0), old: new THREE.Vector3(anchorX, anchorY + 3.4, 0), fixed: false },
+    { pos: new THREE.Vector3(anchorX, anchorY + 3.4, 0), old: new THREE.Vector3(anchorX, anchorY + 3.4, 0), fixed: false },
+    { pos: new THREE.Vector3(anchorX, anchorY + 3.4, 0), old: new THREE.Vector3(anchorX, anchorY + 3.4, 0), fixed: false }
   ];
 
   // Rotational Inertia & Flip State
@@ -662,47 +657,44 @@ async function initVercel3DLanyard() {
   const cardAngVel = new THREE.Vector3(0, 0, 0);
   let targetFlipY = 0;
 
-  function triggerBadgeDrop() {
+  // Trigger One-Time Drop From Above When Scrolling Into About Me
+  function triggerInitialDrop() {
+    if (hasDropped) return;
+    hasDropped = true;
     anchorX = getAnchorWorldX();
+
     joints[0].pos.set(anchorX, anchorY, 0);
-    joints[0].old.copy(joints[0].pos);
+    joints[0].old.set(anchorX, anchorY, 0);
 
-    joints[1].pos.set(anchorX + 0.32, anchorY + 0.18, 0);
-    joints[1].old.copy(joints[1].pos);
-    joints[2].pos.set(anchorX + 0.64, anchorY + 0.36, 0.1);
-    joints[2].old.copy(joints[2].pos);
-    joints[3].pos.set(anchorX + 0.96, anchorY + 0.54, 0.15);
-    joints[3].old.copy(joints[3].pos);
+    // Start coiled at the top anchor so gravity drops it smoothly into center
+    joints[1].pos.set(anchorX + 0.08, anchorY + 0.55, 0.12);
+    joints[1].old.set(anchorX, anchorY + 0.65, 0);
 
-    cardRot.set(0.14, -0.5, -0.16);
-    cardAngVel.set(0, 0.035, 0);
+    joints[2].pos.set(anchorX + 0.16, anchorY + 1.15, 0.24);
+    joints[2].old.set(anchorX + 0.04, anchorY + 1.28, 0.08);
+
+    joints[3].pos.set(anchorX + 0.24, anchorY + 1.75, 0.35);
+    joints[3].old.set(anchorX + 0.08, anchorY + 1.9, 0.14);
+
+    cardAngVel.set(-0.04, 0.18, -0.05);
   }
 
-  let hasDropped = false;
   if (aboutSection && "IntersectionObserver" in window) {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting && !hasDropped) {
-            hasDropped = true;
-            triggerBadgeDrop();
-          } else if (!entry.isIntersecting && entry.boundingClientRect.top > 0) {
-            hasDropped = false;
+            triggerInitialDrop();
+            observer.disconnect();
           }
         });
       },
-      { threshold: 0.2 }
+      { threshold: 0.28 }
     );
     observer.observe(aboutSection);
   } else {
-    triggerBadgeDrop();
+    triggerInitialDrop();
   }
-
-  document.querySelectorAll('a[href="#about"]').forEach((link) => {
-    link.addEventListener("click", () => {
-      setTimeout(triggerBadgeDrop, 160);
-    });
-  });
 
   // Pointer Raycast & Unproject Drag Interaction
   const raycaster = new THREE.Raycaster();
@@ -720,6 +712,7 @@ async function initVercel3DLanyard() {
   }
 
   window.addEventListener("pointerdown", (e) => {
+    if (!hasDropped) return;
     updatePointerNDC(e);
     if (pointer.x < -1 || pointer.x > 1 || pointer.y < -1 || pointer.y > 1) return;
 
@@ -736,6 +729,7 @@ async function initVercel3DLanyard() {
   });
 
   window.addEventListener("pointermove", (e) => {
+    if (!hasDropped) return;
     updatePointerNDC(e);
 
     if (draggedOffset) {
@@ -743,9 +737,9 @@ async function initVercel3DLanyard() {
       dir.copy(vec).sub(camera.position).normalize();
       vec.add(dir.multiplyScalar(camera.position.length()));
 
-      // Allow wide swing across both the left text column & right viewport edge
+      // Allow wide stretch & swing across the section when dragged
       const targetX = Math.max(-5.2, Math.min(5.2, vec.x - draggedOffset.x));
-      const targetY = Math.max(-0.35, Math.min(2.85, vec.y - draggedOffset.y));
+      const targetY = Math.max(-0.55, Math.min(2.75, vec.y - draggedOffset.y));
 
       const dx = targetX - joints[3].pos.x;
       joints[3].old.copy(joints[3].pos);
@@ -782,7 +776,7 @@ async function initVercel3DLanyard() {
     }
   });
 
-  // Update 3D Ribbon Mesh Vertices (Row-major order matches PlaneGeometry)
+  // Update 3D Ribbon Mesh Vertices
   function updateRibbonMesh(points) {
     const pos = bandGeo.attributes.position;
     const halfW = ribbonWidth * 0.5;
@@ -826,49 +820,69 @@ async function initVercel3DLanyard() {
     anchorX = getAnchorWorldX();
   });
 
-  // Main 60fps Physics & Render Loop
+  // Main 60fps Physics & Render Loop (Drops Once on Scroll, Then Stays Still Until Stretched)
   const clock = new THREE.Clock();
 
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.033);
-    const elapsed = clock.getElapsedTime();
 
     anchorX = getAnchorWorldX();
 
-    const gravity = -16.5 * dt * dt;
-    const damping = 0.945;
+    if (!hasDropped) {
+      // Keep completely tucked above the viewport until #about scrolls into view
+      for (let i = 0; i < joints.length; i++) {
+        joints[i].pos.set(anchorX, anchorY + 3.4, 0);
+        joints[i].old.copy(joints[i].pos);
+      }
+    } else {
+      const gravity = -17.5 * dt * dt;
+      const damping = 0.895;
 
-    for (let i = 1; i < joints.length; i++) {
-      if (draggedOffset && i === 3) continue;
-      const j = joints[i];
-      const vx = (j.pos.x - j.old.x) * damping;
-      const vy = (j.pos.y - j.old.y) * damping;
-      const vz = (j.pos.z - j.old.z) * damping;
+      for (let i = 1; i < joints.length; i++) {
+        if (draggedOffset && i === 3) continue;
+        const j = joints[i];
+        const vx = (j.pos.x - j.old.x) * damping;
+        const vy = (j.pos.y - j.old.y) * damping;
+        const vz = (j.pos.z - j.old.z) * damping;
 
-      j.old.copy(j.pos);
+        j.old.copy(j.pos);
 
-      const subtleAir = draggedOffset ? 0 : Math.sin(elapsed * 1.6 + i * 0.4) * 0.0008;
-      j.pos.x += vx + subtleAir;
-      j.pos.y += vy + gravity;
-      j.pos.z += vz * 0.9;
-    }
+        j.pos.x += vx;
+        j.pos.y += vy + gravity;
+        j.pos.z += vz * 0.86;
+      }
 
-    const constraintIters = draggedOffset ? 8 : 12;
-    for (let iter = 0; iter < constraintIters; iter++) {
-      joints[0].pos.set(anchorX, anchorY, 0);
+      const constraintIters = draggedOffset ? 8 : 12;
+      for (let iter = 0; iter < constraintIters; iter++) {
+        joints[0].pos.set(anchorX, anchorY, 0);
 
-      for (let i = 0; i < joints.length - 1; i++) {
-        const a = joints[i];
-        const b = joints[i + 1];
-        const diff = new THREE.Vector3().subVectors(b.pos, a.pos);
-        const dist = diff.length() || 0.0001;
-        const correction = (segLength - dist) / dist;
-        const stiffness = draggedOffset ? 0.35 : 0.48;
-        diff.multiplyScalar(correction * stiffness);
+        for (let i = 0; i < joints.length - 1; i++) {
+          const a = joints[i];
+          const b = joints[i + 1];
+          const diff = new THREE.Vector3().subVectors(b.pos, a.pos);
+          const dist = diff.length() || 0.0001;
+          const correction = (segLength - dist) / dist;
+          const stiffness = draggedOffset ? 0.35 : 0.48;
+          diff.multiplyScalar(correction * stiffness);
 
-        if (!a.fixed) a.pos.sub(diff);
-        if (!(draggedOffset && i + 1 === 3)) b.pos.add(diff);
+          if (!a.fixed) a.pos.sub(diff);
+          if (!(draggedOffset && i + 1 === 3)) b.pos.add(diff);
+        }
+      }
+
+      // Snap residual micro-motion to zero once settled so ID stays rock-steady until dragged
+      if (!draggedOffset) {
+        let maxSpeed = 0;
+        for (let i = 1; i < joints.length; i++) {
+          maxSpeed = Math.max(maxSpeed, joints[i].pos.distanceTo(joints[i].old));
+        }
+        if (maxSpeed < 0.0006 && Math.abs(joints[3].pos.x - anchorX) < 0.015) {
+          for (let i = 1; i < joints.length; i++) {
+            joints[i].pos.set(anchorX, anchorY - segLength * i, 0);
+            joints[i].old.copy(joints[i].pos);
+          }
+        }
       }
     }
 
@@ -878,12 +892,12 @@ async function initVercel3DLanyard() {
 
     const swingZ = Math.atan2(j3.x - j2.x, Math.max(0.25, j2.y - j3.y));
 
-    const desiredY = targetFlipY + (isHovered && !draggedOffset ? pointer.x * 0.24 : 0);
-    const desiredX = isHovered && !draggedOffset ? -pointer.y * 0.18 : 0;
+    const desiredY = targetFlipY;
+    const desiredX = 0;
 
-    cardAngVel.y = (cardAngVel.y + (desiredY - cardRot.y) * 0.08) * 0.86;
-    cardAngVel.x = (cardAngVel.x + (desiredX - cardRot.x) * 0.08) * 0.86;
-    cardAngVel.z = (cardAngVel.z + (swingZ * 0.75 - cardRot.z) * 0.12) * 0.84;
+    cardAngVel.y = (cardAngVel.y + (desiredY - cardRot.y) * 0.08) * 0.82;
+    cardAngVel.x = (cardAngVel.x + (desiredX - cardRot.x) * 0.08) * 0.82;
+    cardAngVel.z = (cardAngVel.z + (swingZ * 0.75 - cardRot.z) * 0.12) * 0.8;
 
     cardRot.add(cardAngVel);
     cardGroup.rotation.set(cardRot.x, cardRot.y, cardRot.z);

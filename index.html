@@ -7,8 +7,9 @@
   <!-- Editorial Fonts: Space Grotesk + JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="Design Project/capstone-museum.css" />
 </head>
 <body>
 
@@ -123,7 +124,6 @@
   ========================
   -->
   <section id="home" class="hero">
-    <div class="hero-grid-bg" aria-hidden="true"></div>
     <div class="container hero-split">
       <!-- Left Side: Editorial Typography, Typing Role & Social Action Row -->
       <div class="hero-left">
@@ -231,7 +231,7 @@
       <h2 class="section-title">About Me</h2>
 
       <div class="about-split">
-        <!-- Left Column: Narrative Summary + Education & Award Card -->
+        <!-- Left Column: Soft-Glass Narrative Summary -->
         <div class="about-left">
           <div class="about-summary-card">
             <p>
@@ -244,38 +244,6 @@
               a team operations dashboard from scratch, I focus on practical solutions that save time and remove friction.
             </p>
           </div>
-
-          <!-- Education & Design Project Award Card -->
-          <div class="education-card">
-            <div class="edu-top">
-              <div class="edu-icon-box" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-                  <path d="M6 12v5c3 3 9 3 12 0v-5"/>
-                </svg>
-              </div>
-              <div>
-                <span class="edu-label">EDUCATION &amp; AWARD</span>
-                <h3 class="edu-degree">Bachelor of Science in Computer Engineering</h3>
-                <p class="edu-school">Pamantasan ng Lungsod ng San Pablo (PLSP) &bull; San Pablo City, Laguna</p>
-              </div>
-            </div>
-
-            <div class="edu-award-box">
-              <div class="award-badge">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="8" r="6"/>
-                  <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
-                </svg>
-                <span>Best Design Project Awardee</span>
-              </div>
-              <p class="award-desc">
-                Awarded for designing and building an <strong>Automated Monitoring System</strong> capstone project
-                integrating hardware sensors with real-time software tracking.
-                <a href="#projects" class="inline-project-link">See project details &rarr;</a>
-              </p>
-            </div>
-          </div>
         </div>
 
         <!-- Right Column: Vercel-Style 3D WebGL Physics Lanyard Badge -->
@@ -283,11 +251,116 @@
           <div
             class="lanyard-stage"
             id="lanyardStage"
-            aria-label="Interactive 3D Developer ID Badge - Drag to swing or click to flip"
+            aria-label="Interactive 3D Developer ID Badge - Drag to stretch and swing or click to flip"
           ></div>
         </div>
       </div>
-    </div>
+
+      <!-- Education Subsection (Under About Me — Transparent Soft-Glass Flippable Folder) -->
+      <!-- Education Subsection (Under About Me — Transparent Soft-Glass Flippable Folder) -->
+      <div id="education" class="education-subblock">
+        <h3 class="edu-section-heading">
+          <svg class="edu-heading-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+          </svg>
+          <span>Education</span>
+        </h3>
+
+        <div class="edu-folder-scene">
+          <div class="edu-folder-3d" id="eduFolderCard" title="Click folder to flip">
+
+            <!-- FRONT OF TRANSPARENT SOFT-GLASS FOLDER -->
+            <article class="edu-folder-face edu-folder-front">
+              <div class="edu-folder-tab">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
+                </svg>
+                <span>DESIGN PROJECT</span>
+              </div>
+
+              <div class="edu-folder-body">
+                <div class="edu-folder-inner">
+                  <div class="edu-top-row">
+                    <div>
+                      <h4 class="edu-card-title">Bachelor of Science in Computer Engineering</h4>
+                      <p class="edu-card-date">2019 &ndash; 2023 &bull; San Pablo City, Laguna</p>
+                    </div>
+                  </div>
+
+                  <div class="edu-card-metric">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                      <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                    </svg>
+                    <span>Best Design Project Award</span>
+                  </div>
+
+                  <p class="edu-card-details">
+                    Pamantasan ng Lungsod ng San Pablo (PLSP) &mdash; Awarded for designing and developing a
+                    <strong>&ldquo;PLANT-TECH: ARDUINO-BASED AUTOMATED CONDITION AND MONITORING SYSTEM FOR GREENHOUSE FARMING WITH A GLOBAL SYSTEM FOR MOBILE COMMUNICATION (GSM) MODULE POWERED BY SOLAR PANEL&rdquo;</strong>
+                  </p>
+                </div>
+              </div>
+            </article>
+
+            <!-- BACK OF TRANSPARENT SOFT-GLASS FOLDER -->
+            <article class="edu-folder-face edu-folder-back" aria-hidden="true">
+              <div class="edu-folder-tab edu-folder-tab-back">
+                <span>PLANT-TECH // ARCHIVE</span>
+              </div>
+
+              <div class="edu-folder-body">
+                <div class="edu-folder-inner">
+                  <div class="edu-back-header">
+                    <div>
+                      <span class="edu-back-kicker">CAPSTONE &amp; CREDENTIALS</span>
+                      <h4 class="edu-back-title">PLANT-TECH Smart Greenhouse</h4>
+                    </div>
+                  </div>
+
+                  <!-- Visual Preview & System Highlights -->
+                  <div class="edu-back-preview-box">
+                    <div class="edu-preview-badge-row">
+                      <span>4.0m &times; 2.0m Greenhouse</span>
+                      <span>Arduino + GSM + Solar</span>
+                    </div>
+                    <p class="edu-back-summary">
+                      Automated climate monitoring, soil &amp; micro-climate sensing, SMS remote alerts via GSM module, and off-grid solar power enclosure.
+                    </p>
+                    <div class="edu-back-chips">
+                      <span>Arduino Uno / Mega</span>
+                      <span>GSM SMS Module</span>
+                      <span>Solar Power</span>
+                      <span>Automated Irrigation</span>
+                    </div>
+                  </div>
+
+                  <!-- Future Slots for Photo Op & Certification -->
+                  <div class="edu-archive-slots">
+                    <div class="edu-slot-card">
+                      <span class="edu-slot-label">PHOTO OP</span>
+                      <span class="edu-slot-status">Award Photo Ready Soon</span>
+                    </div>
+                    <div class="edu-slot-card">
+                      <span class="edu-slot-label">CERTIFICATION</span>
+                      <span class="edu-slot-status">Certificate Upload Soon</span>
+                    </div>
+                  </div>
+
+                  <div class="edu-folder-footer">
+                    <button type="button" class="edu-launch-btn" data-open-museum>
+                      <span>Open Interactive 3D Exhibit</span>
+                      <span aria-hidden="true">&rarr;</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+          </div>
+        </div>
+      </div>
   </section>
 
   <!--
@@ -452,17 +525,17 @@
 
         <article class="project-card" id="capstoneProject">
           <div class="project-header">
-            <span class="project-type">Award-Winning Capstone</span>
+            <span class="project-type">Award-Winning Design Project</span>
           </div>
-          <h3>Automated Monitoring System</h3>
+          <h3>PLANT-TECH Smart Greenhouse</h3>
           <p>
-            Designed an automated hardware-software monitoring prototype for Computer Engineering thesis research,
-            awarded Best Design Project.
+            Arduino-based automated condition and monitoring system for greenhouse farming with a GSM module
+            powered by a solar panel, awarded Best Design Project.
           </p>
           <div class="tags">
-            <span>Computer Engineering</span>
-            <span>Sensors &amp; Hardware</span>
-            <span>Automation</span>
+            <span>Arduino</span>
+            <span>GSM Module</span>
+            <span>Solar Power</span>
           </div>
         </article>
       </div>
@@ -498,5 +571,6 @@
   </footer>
 
   <script src="script.js"></script>
+  <script type="module" src="Design Project/capstone-museum.js"></script>
 </body>
 </html>
