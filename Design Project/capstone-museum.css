@@ -300,3 +300,195 @@ Education Transparent Soft-Glass Flippable Folder
     grid-template-columns: 1fr;
   }
 }
+
+/*
+=====================================================
+Floating Pop-Up Window: PLANT-TECH 3D Greenhouse Viewer
+=====================================================
+*/
+.planttech-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(6, 8, 12, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.planttech-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Pop-Up Window Container (Keeps You Inside the Portfolio) */
+.planttech-window {
+  position: relative;
+  width: min(1040px, 94vw);
+  height: min(680px, 84vh);
+  border-radius: 24px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 50% 42%, #151d2e 0%, #0b0e15 88%);
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.72),
+    0 0 36px rgba(56, 189, 248, 0.14),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.22);
+  transform: scale(0.95) translateY(12px);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.planttech-backdrop.is-open .planttech-window {
+  transform: scale(1) translateY(0);
+}
+
+/* Top Window Title & Controls Bar */
+.pt-window-header {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1.25rem;
+  background: rgba(15, 20, 32, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.pt-window-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.pt-hud-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 10px #38bdf8;
+  flex-shrink: 0;
+}
+
+.pt-hud-name {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.pt-hud-sub {
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.pt-window-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.pt-hud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.38rem 0.85rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f5f9;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.pt-hud-btn:hover {
+  border-color: #38bdf8;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.pt-hud-close {
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fca5a5;
+}
+
+.pt-hud-close:hover {
+  border-color: #f87171;
+  color: #ffffff;
+  background: rgba(239, 68, 68, 0.25);
+}
+
+/* 3D WebGL Canvas Stage Inside Window */
+.pt-canvas-stage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pt-canvas-stage:active {
+  cursor: grabbing;
+}
+
+.pt-canvas-stage canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Bottom Navigation Hint Pill */
+.pt-hud-bottom {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 0.42rem 1rem;
+  border-radius: 9999px;
+  background: rgba(15, 20, 30, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .planttech-window {
+    width: 96vw;
+    height: 78vh;
+    border-radius: 18px;
+  }
+
+  .pt-hud-sub {
+    display: none;
+  }
+
+  .pt-hud-bottom {
+    font-size: 0.65rem;
+    padding: 0.36rem 0.75rem;
+  }
+}
