@@ -60,8 +60,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /**
  * PLANT-TECH Smart Greenhouse 3D Pop-Up Museum
- * - Fixed pointer capture isolation on the Control Panel drawer so buttons (LCD, SET, UP, DOWN)
- *   and the AUTO/MANUAL toggle switch fire cleanly without dragging or rotating the 3D model.
+ * - Complete interactive 3D exhibit with authentic PLANT TECH Control Panel (20x4 Blue LCD,
+ *   5-dot dice buttons, AUTO/MANUAL toggle, and dedicated Lights, Fan, Water Pump, Humidifier controls)
+ * - Mini-fountain sprinkler nozzles mounted along both plant bed irrigation pipes spraying
+ *   parabolic water jets onto the crops when the Water Pump is active
  */
 async function createPlantTechMuseum() {
   const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js");
@@ -78,10 +80,11 @@ async function createPlantTechMuseum() {
         <div class="pt-window-title-group">
           <span class="pt-hud-dot"></span>
           <span class="pt-hud-name">PLANT-TECH Smart Greenhouse</span>
-          <span class="pt-hud-sub">&bull; Exterior 3D View (4.0m &times; 2.0m)</span>
+          <span class="pt-hud-sub">&bull; Interactive 3D Exhibit (4.0m &times; 2.0m)</span>
         </div>
         <div class="pt-window-actions">
           <button type="button" class="pt-hud-btn" id="ptControlPanelBtn">Control Panel</button>
+          <button type="button" class="pt-hud-btn" id="ptInteriorViewBtn">Enter Interior</button>
           <button type="button" class="pt-hud-btn" id="ptToggleDoorBtn">Open Door</button>
           <button type="button" class="pt-hud-btn" id="ptResetViewBtn">Reset View</button>
           <button type="button" class="pt-hud-btn pt-hud-close" id="ptCloseModalBtn">Close &times;</button>
@@ -138,13 +141,39 @@ async function createPlantTechMuseum() {
             </div>
           </div>
 
+          <!-- 4 Dedicated Actuator Controls (Lights, Fan, Water Pump, Humidifier) -->
+          <div class="pt-manual-bank">
+            <div class="pt-manual-bank-title">
+              <span>Actuator Controls</span>
+              <span id="ptActuatorModeTag">AUTO DRIVEN</span>
+            </div>
+            <div class="pt-actuator-grid">
+              <button type="button" class="pt-actuator-btn" id="ptActLightsBtn" data-actuator="lights">
+                <span>LIGHTS</span>
+                <span class="pt-actuator-led"></span>
+              </button>
+              <button type="button" class="pt-actuator-btn" id="ptActFanBtn" data-actuator="fan">
+                <span>FAN</span>
+                <span class="pt-actuator-led"></span>
+              </button>
+              <button type="button" class="pt-actuator-btn" id="ptActPumpBtn" data-actuator="pump">
+                <span>WATER PUMP</span>
+                <span class="pt-actuator-led"></span>
+              </button>
+              <button type="button" class="pt-actuator-btn" id="ptActHumidifierBtn" data-actuator="humidifier">
+                <span>HUMIDIFIER</span>
+                <span class="pt-actuator-led"></span>
+              </button>
+            </div>
+          </div>
+
           <p class="pt-ctrl-hint" id="ptCtrlHint">
-            Press <strong>LCD</strong> to switch sensor thresholds &bull; <strong>UP/DOWN</strong> to adjust &bull; <strong>SET</strong> to save
+            Press <strong>LCD</strong> to edit thresholds &bull; Flip to <strong>MANUAL</strong> to test actuators directly
           </p>
         </aside>
 
         <div class="pt-hud-bottom">
-          Click the green Control Box to open panel &bull; Click door to swing &bull; Drag to orbit 360&deg;
+          Click green Control Box for panel &bull; Click &ldquo;Enter Interior&rdquo; or scroll in to go inside &bull; Drag to look 360&deg;
         </div>
       </div>
     </div>
@@ -154,6 +183,7 @@ async function createPlantTechMuseum() {
   const windowEl = backdrop.querySelector(".planttech-window");
   const stage = backdrop.querySelector("#ptCanvasStage");
   const controlPanelBtn = backdrop.querySelector("#ptControlPanelBtn");
+  const interiorViewBtn = backdrop.querySelector("#ptInteriorViewBtn");
   const toggleDoorBtn = backdrop.querySelector("#ptToggleDoorBtn");
   const resetBtn = backdrop.querySelector("#ptResetViewBtn");
   const closeBtn = backdrop.querySelector("#ptCloseModalBtn");
@@ -167,7 +197,15 @@ async function createPlantTechMuseum() {
   const btnUp = backdrop.querySelector("#ptBtnUp");
   const btnDown = backdrop.querySelector("#ptBtnDown");
   const toggleModeBtn = backdrop.querySelector("#ptToggleModeBtn");
+  const actuatorModeTag = backdrop.querySelector("#ptActuatorModeTag");
   const ctrlHintEl = backdrop.querySelector("#ptCtrlHint");
+
+  const actuatorButtons = {
+    lights: backdrop.querySelector("#ptActLightsBtn"),
+    fan: backdrop.querySelector("#ptActFanBtn"),
+    pump: backdrop.querySelector("#ptActPumpBtn"),
+    humidifier: backdrop.querySelector("#ptActHumidifierBtn")
+  };
 
   // Prevent pointer/wheel events on the Control Panel drawer from reaching the 3D canvas stage
   ["pointerdown", "pointermove", "pointerup", "click", "wheel"].forEach((evtName) => {
@@ -191,9 +229,9 @@ async function createPlantTechMuseum() {
     },
     thresholds: {
       temp: 30.0,     // Fan turns ON above this °C
-      humidity: 75,   // Fan turns ON above this %
-      moisture: 40,   // Irrigation turns ON below this %
-      light: 50       // Grow lights turn ON below this %
+      humidity: 75,   // Humidifier turns ON below this %
+      moisture: 40,   // Water Pump turns ON below this %
+      light: 50       // Grow Lights turn ON below this %
     },
     draftThresholds: {
       temp: 30.0,
@@ -201,12 +239,13 @@ async function createPlantTechMuseum() {
       moisture: 40,
       light: 50
     },
-    lcdPage: 0, // 0 = Main Live View, 1 = Temp, 2 = Humidity, 3 = Moisture, 4 = Light
+    lcdPage: 0,
     savedFlashUntil: 0,
     manualActuators: {
+      lights: false,
       fan: false,
       pump: false,
-      lights: false
+      humidifier: false
     }
   };
 
@@ -239,12 +278,19 @@ async function createPlantTechMuseum() {
       return { ...systemState.manualActuators };
     }
     return {
-      fan:
-        systemState.sensors.temp > systemState.thresholds.temp ||
-        systemState.sensors.humidity > systemState.thresholds.humidity,
+      lights: systemState.sensors.light < systemState.thresholds.light,
+      fan: systemState.sensors.temp > systemState.thresholds.temp,
       pump: systemState.sensors.moisture < systemState.thresholds.moisture,
-      lights: systemState.sensors.light < systemState.thresholds.light
+      humidifier: systemState.sensors.humidity < systemState.thresholds.humidity
     };
+  }
+
+  function syncActuatorButtonsUi() {
+    const active = getActiveActuators();
+    Object.keys(actuatorButtons).forEach((key) => {
+      actuatorButtons[key].classList.toggle("is-on", Boolean(active[key]));
+    });
+    actuatorModeTag.textContent = systemState.mode === "MANUAL" ? "MANUAL OVERRIDE" : "AUTO DRIVEN";
   }
 
   // Dynamic Texture for the 3D Control Box LCD on the Greenhouse
@@ -314,6 +360,7 @@ async function createPlantTechMuseum() {
 
     lcdScreenEl.innerHTML = rowsHtml;
     update3dLcdTexture(plainLines);
+    syncActuatorButtonsUi();
   }
 
   // Scene, Camera & Renderer
@@ -325,7 +372,7 @@ async function createPlantTechMuseum() {
   });
 
   const { width: initW, height: initH } = getStageSize();
-  const camera = new THREE.PerspectiveCamera(38, initW / initH, 0.1, 100);
+  const camera = new THREE.PerspectiveCamera(42, initW / initH, 0.08, 100);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setSize(initW, initH);
@@ -337,7 +384,7 @@ async function createPlantTechMuseum() {
   stage.appendChild(renderer.domElement);
 
   // =========================================================
-  // Smooth 360-Degree Exterior Spherical Orbit & Focus Controls
+  // Smooth 360-Degree Exterior & Walk-Inside Orbit Controls
   // =========================================================
   const defaultLookTarget = new THREE.Vector3(0.22, 1.12, 0.0);
   const currentLookTarget = defaultLookTarget.clone();
@@ -346,6 +393,7 @@ async function createPlantTechMuseum() {
   const defaultOrbit = { theta: 0.72, phi: 1.24, radius: 6.75 };
   const currentOrbit = { ...defaultOrbit };
   const targetOrbit = { ...defaultOrbit };
+  let isInteriorView = false;
 
   function updateCameraFromOrbit() {
     const sinPhi = Math.sin(currentOrbit.phi);
@@ -381,6 +429,11 @@ async function createPlantTechMuseum() {
   const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.75);
   rimLight.position.set(-6, 4, -5);
   scene.add(rimLight);
+
+  // Interior Warm Grow Point Light
+  const interiorGrowLight = new THREE.PointLight(0xfde047, 1.6, 5.5);
+  interiorGrowLight.position.set(0, 1.85, 0);
+  scene.add(interiorGrowLight);
 
   // Museum Pedestal Floor & Architectural Grid
   const floorGeo = new THREE.CircleGeometry(6.2, 64);
@@ -421,7 +474,7 @@ async function createPlantTechMuseum() {
   const glassPanelMat = new THREE.MeshPhysicalMaterial({
     color: 0x60a5fa,
     transparent: true,
-    opacity: 0.26,
+    opacity: 0.24,
     roughness: 0.18,
     metalness: 0.05,
     side: THREE.DoubleSide,
@@ -681,7 +734,7 @@ async function createPlantTechMuseum() {
   toggleLever3d.rotation.x = -0.35;
   controlBoxGroup.add(toggleLever3d);
 
-  // Control Panel Button & Toggle Handlers (also sync 3D toggle lever)
+  // Control Panel Button & Toggle Handlers
   btnLcd.addEventListener("click", () => {
     systemState.lcdPage = (systemState.lcdPage + 1) % lcdPages.length;
     const activePage = lcdPages[systemState.lcdPage];
@@ -689,7 +742,7 @@ async function createPlantTechMuseum() {
       systemState.draftThresholds[activePage.key] = systemState.thresholds[activePage.key];
       ctrlHintEl.innerHTML = `Setting <strong>${activePage.title}</strong> &bull; Press <strong>UP/DOWN</strong> then <strong>SET</strong>`;
     } else {
-      ctrlHintEl.innerHTML = `Press <strong>LCD</strong> to switch sensor thresholds &bull; <strong>UP/DOWN</strong> to adjust &bull; <strong>SET</strong> to save`;
+      ctrlHintEl.innerHTML = `Press <strong>LCD</strong> to edit thresholds &bull; Flip to <strong>MANUAL</strong> to test actuators directly`;
     }
     renderLcdDisplay();
   });
@@ -700,10 +753,6 @@ async function createPlantTechMuseum() {
       const next = Math.min(page.max, +(systemState.draftThresholds[page.key] + page.step).toFixed(2));
       systemState.draftThresholds[page.key] = next;
       renderLcdDisplay();
-    } else if (systemState.mode === "MANUAL") {
-      if (!systemState.manualActuators.fan) systemState.manualActuators.fan = true;
-      else if (!systemState.manualActuators.pump) systemState.manualActuators.pump = true;
-      else systemState.manualActuators.lights = true;
     }
   });
 
@@ -713,10 +762,6 @@ async function createPlantTechMuseum() {
       const next = Math.max(page.min, +(systemState.draftThresholds[page.key] - page.step).toFixed(2));
       systemState.draftThresholds[page.key] = next;
       renderLcdDisplay();
-    } else if (systemState.mode === "MANUAL") {
-      if (systemState.manualActuators.lights) systemState.manualActuators.lights = false;
-      else if (systemState.manualActuators.pump) systemState.manualActuators.pump = false;
-      else systemState.manualActuators.fan = false;
     }
   });
 
@@ -736,15 +781,30 @@ async function createPlantTechMuseum() {
     toggleLever3d.rotation.x = isManual ? 0.35 : -0.35;
 
     if (isManual) {
-      ctrlHintEl.innerHTML = `<strong>MANUAL MODE:</strong> Use <strong>UP</strong> / <strong>DOWN</strong> on Main LCD to toggle Fan, Pump &amp; Lights`;
+      ctrlHintEl.innerHTML = `<strong>MANUAL MODE:</strong> Tap <strong>LIGHTS</strong>, <strong>FAN</strong>, <strong>WATER PUMP</strong>, or <strong>HUMIDIFIER</strong> below`;
     } else {
-      ctrlHintEl.innerHTML = `<strong>AUTO MODE:</strong> Greenhouse reacts automatically to your saved thresholds`;
+      ctrlHintEl.innerHTML = `<strong>AUTO MODE:</strong> Actuators respond automatically to your saved LCD thresholds`;
     }
     renderLcdDisplay();
   });
 
+  // 4 Dedicated Manual Actuator Buttons (Lights, Fan, Water Pump, Humidifier)
+  Object.entries(actuatorButtons).forEach(([key, btnEl]) => {
+    btnEl.addEventListener("click", () => {
+      if (systemState.mode !== "MANUAL") {
+        systemState.mode = "MANUAL";
+        toggleModeBtn.classList.add("is-manual");
+        toggleLever3d.rotation.x = 0.35;
+        ctrlHintEl.innerHTML = `Switched to <strong>MANUAL MODE</strong> &bull; Tap any actuator below to toggle ON/OFF`;
+      }
+      systemState.manualActuators[key] = !systemState.manualActuators[key];
+      renderLcdDisplay();
+    });
+  });
+
   // =========================================================
-  // Interior Crops, Real Exhaust Fan, Connected Hose & Sensors
+  // Interior Crops, Real Exhaust Fan, Connected Hose +
+  // Mini-Fountain Sprinklers, Corner Fog Humidifier & Sensors
   // =========================================================
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c5338, roughness: 0.85 });
   const soilMat = new THREE.MeshStandardMaterial({ color: 0x3b281c, roughness: 0.95 });
@@ -884,7 +944,7 @@ async function createPlantTechMuseum() {
     fanAssembly.add(louver);
   }
 
-  // Rear Irrigation Pump & Fully Connected PVC Hose Pipeline
+  // Rear Irrigation Pump & Connected PVC Hose + Mini-Fountain Sprinklers
   const tankMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4, metalness: 0.2 });
   const darkCapMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
   const pumpZ = -L / 2 + 0.28;
@@ -903,6 +963,21 @@ async function createPlantTechMuseum() {
     emissive: 0x000000,
     roughness: 0.35
   });
+  const sprinklerHeadMat = new THREE.MeshStandardMaterial({
+    color: 0xdc2626,
+    roughness: 0.35,
+    metalness: 0.2
+  });
+  const sprinklerCollarMat = new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    roughness: 0.45
+  });
+  const waterDropMat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.0
+  });
+
   const hoseR = 0.02;
   const hoseY = 0.43;
   const pumpOutZ = pumpZ + 0.17;
@@ -925,10 +1000,119 @@ async function createPlantTechMuseum() {
   }
 
   addPipeSegment(new THREE.Vector3(0, hoseY, pumpOutZ), new THREE.Vector3(0, hoseY, manifoldZ));
+
+  // Build Mini-Fountain Sprinkler Heads & Parabolic Water Droplet Streams
+  const sprinklerDroplets = [];
+  const nozzleZPositions = [-0.75, -0.35, 0.05, 0.45, 0.85, 1.25];
+
   [-0.56, 0.56].forEach((px) => {
     addPipeSegment(new THREE.Vector3(0, hoseY, manifoldZ), new THREE.Vector3(px, hoseY, manifoldZ));
     addPipeSegment(new THREE.Vector3(px, hoseY, manifoldZ), new THREE.Vector3(px, hoseY, 1.45));
+
+    nozzleZPositions.forEach((nz) => {
+      // Mini-fountain sprinkler riser & red rotary cap mounted along the bed pipe
+      const nozzleGroup = new THREE.Group();
+      nozzleGroup.position.set(px, hoseY + 0.015, nz);
+
+      const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.032, 12), sprinklerCollarMat);
+      riser.position.y = 0.016;
+      nozzleGroup.add(riser);
+
+      const redCap = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.022, 0.018, 14), sprinklerHeadMat);
+      redCap.position.y = 0.038;
+      nozzleGroup.add(redCap);
+
+      greenhouseGroup.add(nozzleGroup);
+
+      // 8 radial fountain water jets arcing outward & downward onto the crops
+      for (let ray = 0; ray < 8; ray++) {
+        const angle = (ray / 8) * Math.PI * 2;
+        const drop = new THREE.Mesh(
+          new THREE.SphereGeometry(0.011, 6, 6),
+          waterDropMat.clone()
+        );
+        drop.userData = {
+          originX: px,
+          originY: hoseY + 0.06,
+          originZ: nz,
+          dirX: Math.cos(angle),
+          dirZ: Math.sin(angle),
+          phase: ((ray * 0.17) + Math.abs(nz) * 0.31) % 1
+        };
+        greenhouseGroup.add(drop);
+        sprinklerDroplets.push(drop);
+      }
+    });
   });
+
+  // =========================================================
+  // Corner Fog Humidifier Box with Mist Chimney Pipe
+  // Positioned in the Rear-Right Corner (x = +0.68m, z = -1.68m)
+  // =========================================================
+  const humidifierGroup = new THREE.Group();
+  humidifierGroup.position.set(0.68, 0.04, -L / 2 + 0.32);
+  greenhouseGroup.add(humidifierGroup);
+
+  const humBodyMat = new THREE.MeshStandardMaterial({
+    color: 0xf1f5f9,
+    roughness: 0.35,
+    metalness: 0.15
+  });
+  const humTrimMat = new THREE.MeshStandardMaterial({
+    color: 0x0284c7,
+    roughness: 0.4
+  });
+
+  const humBox = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.48), humBodyMat);
+  humBox.position.y = 0.21;
+  humBox.castShadow = true;
+  humBox.receiveShadow = true;
+  humidifierGroup.add(humBox);
+
+  const waterSight = new THREE.Mesh(
+    new THREE.BoxGeometry(0.015, 0.24, 0.14),
+    new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.35
+    })
+  );
+  waterSight.position.set(-0.212, 0.21, 0);
+  humidifierGroup.add(waterSight);
+
+  const humCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.05, 18), humTrimMat);
+  humCollar.position.set(0, 0.44, 0.04);
+  humidifierGroup.add(humCollar);
+
+  const humPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.62, 18), humBodyMat);
+  humPipe.position.set(0, 0.75, 0.04);
+  humPipe.castShadow = true;
+  humidifierGroup.add(humPipe);
+
+  const humElbow = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.18, 18), humBodyMat);
+  humElbow.position.set(-0.04, 1.07, 0.09);
+  humElbow.rotation.x = 0.72;
+  humElbow.rotation.z = 0.32;
+  humidifierGroup.add(humElbow);
+
+  const fogParticles = [];
+  const fogMat = new THREE.MeshBasicMaterial({
+    color: 0xe0f2fe,
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false
+  });
+
+  for (let i = 0; i < 18; i++) {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), fogMat.clone());
+    puff.userData = {
+      phase: i / 18,
+      driftX: (Math.random() - 0.65) * 0.25,
+      driftY: (Math.random() - 0.3) * 0.15
+    };
+    humidifierGroup.add(puff);
+    fogParticles.push(puff);
+  }
 
   // 2 Overhead Hanging Grow Light Fixtures
   const shadeMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.3 });
@@ -1077,11 +1261,28 @@ async function createPlantTechMuseum() {
   solarPanelGroup.add(panelCells);
 
   // =========================================================
-  // Control Panel Drawer Open / Focus & Door Interactions
+  // Control Panel Drawer, Walk-Inside View & Door Interactions
   // =========================================================
   let doorOpen = false;
   let doorCurrentAngle = 0;
   let ctrlPanelOpen = false;
+
+  function setInteriorMode(enter) {
+    isInteriorView = enter;
+    interiorViewBtn.textContent = isInteriorView ? "Exit Interior" : "Enter Interior";
+    if (isInteriorView) {
+      setDoorState(true);
+      desiredLookTarget.set(0.0, 0.92, -0.35);
+      targetOrbit.theta = 0.08;
+      targetOrbit.phi = 1.48;
+      targetOrbit.radius = 1.55;
+    } else {
+      desiredLookTarget.copy(defaultLookTarget);
+      Object.assign(targetOrbit, defaultOrbit);
+    }
+  }
+
+  interiorViewBtn.addEventListener("click", () => setInteriorMode(!isInteriorView));
 
   function openControlPanel(focusCamera = true) {
     ctrlPanelOpen = true;
@@ -1090,6 +1291,8 @@ async function createPlantTechMuseum() {
     renderLcdDisplay();
 
     if (focusCamera) {
+      isInteriorView = false;
+      interiorViewBtn.textContent = "Enter Interior";
       desiredLookTarget.set(-0.35, 1.08, L / 2);
       targetOrbit.theta = -0.18;
       targetOrbit.phi = 1.48;
@@ -1121,7 +1324,6 @@ async function createPlantTechMuseum() {
   const pointerNDC = new THREE.Vector2();
 
   stage.addEventListener("pointerdown", (e) => {
-    // Do NOT capture pointer or orbit if clicking inside the Control Panel drawer
     if (e.target.closest(".pt-ctrl-drawer")) return;
 
     isDragging = true;
@@ -1137,7 +1339,7 @@ async function createPlantTechMuseum() {
     lastPointer = { x: e.clientX, y: e.clientY };
 
     targetOrbit.theta -= dx * 0.0085;
-    targetOrbit.phi = Math.max(0.25, Math.min(Math.PI * 0.485, targetOrbit.phi - dy * 0.0075));
+    targetOrbit.phi = Math.max(0.22, Math.min(Math.PI * 0.49, targetOrbit.phi - dy * 0.0075));
   });
 
   stage.addEventListener("pointerup", (e) => {
@@ -1172,7 +1374,7 @@ async function createPlantTechMuseum() {
     (e) => {
       if (e.target.closest(".pt-ctrl-drawer")) return;
       e.preventDefault();
-      targetOrbit.radius = Math.max(2.1, Math.min(12.0, targetOrbit.radius + e.deltaY * 0.0045));
+      targetOrbit.radius = Math.max(0.35, Math.min(12.0, targetOrbit.radius + e.deltaY * 0.0045));
     },
     { passive: false }
   );
@@ -1214,15 +1416,54 @@ async function createPlantTechMuseum() {
     doorPivot.rotation.y = doorCurrentAngle;
 
     const active = getActiveActuators();
+    const tSec = now * 0.001;
 
+    // 1. Exhaust Fan Rotation
     const targetFanSpeed = active.fan ? 0.14 : 0.0;
     fanCurrentSpeed += (targetFanSpeed - fanCurrentSpeed) * 0.06;
     fanRotor.rotation.z += fanCurrentSpeed;
 
-    bulbMat.emissiveIntensity = active.lights ? 1.15 : 0.08;
+    // 2. Overhead Grow Lights & Interior Illumination
+    bulbMat.emissiveIntensity = active.lights ? 1.25 : 0.08;
+    interiorGrowLight.intensity = active.lights ? 1.85 : 0.12;
 
+    // 3. Water Pump Irrigation Hose Glow & Mini-Fountain Sprinkler Jets
     hoseMat.emissive.setHex(active.pump ? 0x0284c7 : 0x000000);
     hoseMat.emissiveIntensity = active.pump ? 0.45 : 0;
+
+    sprinklerDroplets.forEach((drop) => {
+      if (!active.pump) {
+        drop.material.opacity = 0;
+        return;
+      }
+      const u = (drop.userData.phase + tSec * 1.35) % 1;
+      const spread = u * 0.24; // Reaches across the plant bed width
+      const arcHeight = Math.sin(u * Math.PI) * 0.14 - u * u * 0.07; // Fountain parabola
+      drop.position.set(
+        drop.userData.originX + drop.userData.dirX * spread,
+        drop.userData.originY + arcHeight,
+        drop.userData.originZ + drop.userData.dirZ * spread
+      );
+      drop.scale.set(1.0 - u * 0.3, 1.35, 1.0 - u * 0.3);
+      drop.material.opacity = Math.sin(u * Math.PI) * 0.88;
+    });
+
+    // 4. Corner Fog Humidifier Mist Plume Animation
+    fogParticles.forEach((puff) => {
+      if (!active.humidifier) {
+        puff.material.opacity = 0;
+        return;
+      }
+      const p = (puff.userData.phase + tSec * 0.48) % 1;
+      puff.position.set(
+        -0.08 - p * 0.42 + puff.userData.driftX * p,
+        1.14 + p * 0.22 + puff.userData.driftY * p,
+        0.16 + p * 0.78
+      );
+      const scale = 0.65 + p * 2.2;
+      puff.scale.set(scale, scale * 0.85, scale);
+      puff.material.opacity = Math.sin(p * Math.PI) * 0.42;
+    });
 
     renderer.render(scene, camera);
   }
@@ -1246,6 +1487,8 @@ async function createPlantTechMuseum() {
   }
 
   function resetView() {
+    isInteriorView = false;
+    interiorViewBtn.textContent = "Enter Interior";
     desiredLookTarget.copy(defaultLookTarget);
     Object.assign(targetOrbit, defaultOrbit);
   }

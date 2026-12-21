@@ -504,8 +504,10 @@ Interactive PLANT-TECH Control Panel Close-Up Overlay
   right: 1.5rem;
   transform: translateY(-50%) translateX(24px);
   z-index: 20;
-  width: min(350px, 90vw);
-  padding: 1.15rem 1.25rem 1.3rem;
+  width: min(365px, 92vw);
+  max-height: calc(100% - 2rem);
+  overflow-y: auto;
+  padding: 1.05rem 1.2rem 1.15rem;
   border-radius: 18px;
   background: linear-gradient(180deg, #e5e7eb 0%, #cbd5e1 100%);
   border: 3px solid #16a34a;
@@ -535,17 +537,17 @@ Interactive PLANT-TECH Control Panel Close-Up Overlay
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.6rem;
 }
 
 /* Authentic Framed "PLANT TECH" Placard */
 .pt-placard-title {
-  padding: 0.22rem 0.75rem;
+  padding: 0.2rem 0.75rem;
   background: #ffffff;
   border: 2px solid #111827;
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 900;
   letter-spacing: 0.06em;
   color: #090d16;
@@ -576,27 +578,27 @@ Interactive PLANT-TECH Control Panel Close-Up Overlay
 
 /* 20x4 Blue Backlit Character LCD Module */
 .pt-lcd-bezel {
-  padding: 8px;
+  padding: 7px;
   border-radius: 8px;
   background: #111827;
   border: 2px solid #334155;
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85);
-  margin-bottom: 1rem;
+  margin-bottom: 0.85rem;
 }
 
 .pt-lcd-screen {
   background: radial-gradient(circle at 50% 45%, #2546f0 0%, #172bc4 100%);
   border: 1.5px solid #0c1775;
   border-radius: 4px;
-  padding: 0.55rem 0.65rem;
+  padding: 0.5rem 0.62rem;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 700;
-  line-height: 1.48;
+  line-height: 1.44;
   color: #e0f2fe;
   text-shadow: 0 0 6px rgba(224, 242, 254, 0.65);
   letter-spacing: 0.03em;
-  min-height: 98px;
+  min-height: 92px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -614,8 +616,8 @@ Interactive PLANT-TECH Control Panel Close-Up Overlay
   display: grid;
   grid-template-columns: 1fr 1.1fr 1fr;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0.35rem 0.15rem;
+  gap: 0.55rem;
+  padding: 0.25rem 0.1rem;
 }
 
 .pt-dice-col {
@@ -623,22 +625,22 @@ Interactive PLANT-TECH Control Panel Close-Up Overlay
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: 1.05rem;
+  gap: 0.85rem;
 }
 
 .pt-btn-unit {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.32rem;
+  gap: 0.28rem;
 }
 
 .pt-placard-label {
-  padding: 0.12rem 0.48rem;
+  padding: 0.1rem 0.46rem;
   background: #ffffff;
   border: 1.5px solid #111827;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   color: #090d16;
@@ -648,8 +650,8 @@ Interactive PLANT-TECH Control Panel Close-Up Overlay
 /* Realistic Tactile Black Pushbutton with Hex Nut Base */
 .pt-tactile-btn {
   position: relative;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   border: 3px solid #94a3b8;
   background: radial-gradient(circle at 35% 30%, #334155 0%, #090d16 78%);
@@ -660,43 +662,48 @@ Interactive PLANT-TECH Control Panel Close-Up Overlay
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
-.pt-tactile-btn:active,
-.pt-tactile-btn.is-pressed {
+.pt-tactile-btn:active {
   transform: translateY(3px);
   box-shadow:
     0 1px 0 #475569,
     0 2px 4px rgba(0, 0, 0, 0.45);
 }
 
-/* Center Metal Bat-Handle Toggle Switch (AUTO / MANUAL) */
+/* Center Metal Bat-Handle Toggle Switch (Fixed Pivot & Containment) */
 .pt-toggle-unit {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.42rem;
+  gap: 0.35rem;
 }
 
 .pt-metal-toggle {
   position: relative;
-  width: 44px;
-  height: 62px;
+  width: 46px;
+  height: 66px;
   border-radius: 10px;
   border: 2px solid #64748b;
   background: linear-gradient(180deg, #cbd5e1 0%, #94a3b8 100%);
-  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.8), 0 3px 8px rgba(0, 0, 0, 0.3);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.85),
+    0 3px 8px rgba(0, 0, 0, 0.32);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 
 .pt-toggle-nut {
+  position: relative;
   width: 24px;
   height: 24px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #f8fafc, #64748b);
   border: 2px solid #475569;
-  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .pt-toggle-bat {
@@ -704,27 +711,99 @@ Interactive PLANT-TECH Control Panel Close-Up Overlay
   left: 50%;
   top: 50%;
   width: 8px;
-  height: 26px;
+  height: 22px;
   border-radius: 999px;
   background: linear-gradient(90deg, #94a3b8 0%, #f8fafc 45%, #475569 100%);
   border: 1px solid #334155;
-  transform-origin: center bottom;
-  transform: translate(-50%, -95%) rotate(0deg);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -92%);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
 }
 
 .pt-metal-toggle.is-manual .pt-toggle-bat {
-  transform: translate(-50%, -5%) rotate(180deg);
+  transform: translate(-50%, -8%);
+}
+
+/* Manual Actuator Switch Bank Below the 5-Dot Dice Controls */
+.pt-manual-bank {
+  margin-top: 0.8rem;
+  padding-top: 0.65rem;
+  border-top: 1.5px solid rgba(15, 23, 42, 0.18);
+}
+
+.pt-manual-bank-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.48rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #334155;
+}
+
+.pt-actuator-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.45rem;
+}
+
+.pt-actuator-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.42rem 0.62rem;
+  border-radius: 8px;
+  border: 1.5px solid #475569;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #64748b;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.08s ease;
+}
+
+.pt-actuator-btn:active {
+  transform: translateY(1px);
+}
+
+.pt-actuator-led {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #94a3b8;
+  border: 1px solid #475569;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pt-actuator-btn.is-on {
+  background: #0f172a;
+  border-color: #16a34a;
+  color: #f8fafc;
+  box-shadow: 0 2px 0 #15803d;
+}
+
+.pt-actuator-btn.is-on .pt-actuator-led {
+  background: #22c55e;
+  border-color: #86efac;
+  box-shadow: 0 0 8px #22c55e;
 }
 
 .pt-ctrl-hint {
-  margin-top: 0.75rem;
-  padding-top: 0.55rem;
-  border-top: 1px solid rgba(15, 23, 42, 0.14);
+  margin-top: 0.62rem;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.66rem;
-  line-height: 1.45;
+  font-size: 0.63rem;
+  line-height: 1.42;
   color: #334155;
   text-align: center;
 }
@@ -732,11 +811,11 @@ Interactive PLANT-TECH Control Panel Close-Up Overlay
 @media (max-width: 720px) {
   .pt-ctrl-drawer {
     top: auto;
-    bottom: 0.85rem;
+    bottom: 0.75rem;
     right: 50%;
     transform: translateX(50%) translateY(20px);
-    width: min(340px, 92vw);
-    padding: 0.9rem 1rem;
+    width: min(350px, 94vw);
+    padding: 0.85rem 0.95rem;
   }
 
   .pt-ctrl-drawer.is-open {
