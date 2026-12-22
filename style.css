@@ -1368,3 +1368,216 @@ body.hero-ready .hero-animate {
     transition: none !important;
   }
 }
+
+/*
+=====================================================
+Section 5: Interactive Diagonal Road Map & Stacked Cards
+=====================================================
+*/
+.work-roadmap-subtitle {
+  text-align: center;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.88rem;
+  margin-top: -1.1rem;
+  margin-bottom: 2.2rem;
+}
+
+.work-scroll-track {
+  position: relative;
+  height: 240vh; /* Scroll distance to drive the car through all 3 stops */
+}
+
+.work-sticky-stage {
+  position: sticky;
+  top: 110px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 2.2rem;
+  align-items: center;
+  min-height: 520px;
+}
+
+/* Left Panel: Isometric Diagonal Road */
+.work-road-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.work-road-svg {
+  width: 100%;
+  max-width: 540px;
+  height: auto;
+  overflow: visible;
+}
+
+.work-building {
+  cursor: pointer;
+  transition: filter 0.25s ease, opacity 0.25s ease;
+  opacity: 0.65;
+}
+
+.work-building.is-active,
+.work-building:hover {
+  opacity: 1;
+  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.38));
+}
+
+.work-road-node {
+  fill: #0f172a;
+  stroke: rgba(148, 163, 184, 0.5);
+  stroke-width: 2;
+  transition: fill 0.25s ease, stroke 0.25s ease, r 0.25s ease;
+}
+
+.work-road-node.is-active {
+  fill: #38bdf8;
+  stroke: #e0f2fe;
+}
+
+.work-scroll-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.work-mouse-icon {
+  width: 16px;
+  height: 24px;
+  border-radius: 10px;
+  border: 1.5px solid var(--accent);
+  position: relative;
+  display: inline-block;
+}
+
+.work-mouse-icon::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 2.5px;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: translateX(-50%);
+  animation: workScrollPulse 1.6s infinite ease-in-out;
+}
+
+@keyframes workScrollPulse {
+  0%, 100% { transform: translate(-50%, 0); opacity: 1; }
+  60% { transform: translate(-50%, 7px); opacity: 0.25; }
+}
+
+/* Right Panel: Stacked Frosted Soft-Glass Cards */
+.work-stack-panel {
+  position: relative;
+  min-height: 360px;
+}
+
+.work-cards-deck {
+  position: relative;
+  height: 330px;
+}
+
+.work-stack-card {
+  position: absolute;
+  inset: 0;
+  padding: 1.6rem 1.75rem;
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.86);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  transition:
+    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.42s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+html[data-theme="light"] .work-stack-card {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12);
+}
+
+.work-stack-card.is-active {
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow:
+    0 24px 52px rgba(0, 0, 0, 0.52),
+    0 0 28px rgba(56, 189, 248, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.work-stack-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.work-stack-date {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 0.35rem;
+}
+
+.work-stack-card h3 {
+  font-size: 1.2rem;
+  margin-bottom: 0.2rem;
+}
+
+.work-stop-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 0.26rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.1);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* Mobile Responsive Fallback */
+@media (max-width: 900px) {
+  .work-scroll-track {
+    height: auto;
+  }
+  .work-sticky-stage {
+    position: relative;
+    top: 0;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  .work-cards-deck {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .work-stack-card {
+    position: relative !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}

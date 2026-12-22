@@ -176,7 +176,177 @@ document.addEventListener("DOMContentLoaded", () => {
   ========================
   */
   initInteractiveRGBGrid();
+
+  /*
+  ========================
+  Section 9: Work Experience Diagonal Roadmap & Card Stack
+  ========================
+  */
+  initWorkRoadmap();
+
 });
+
+function initWorkRoadmap() {
+  try {
+    const track = document.getElementById("workScrollTrack");
+    const roadPath = document.getElementById("workRoadCenterPath");
+    const roadProgress = document.getElementById("workRoadProgress");
+    const carGroup = document.getElementById("workRoadCar");
+    const datePill = document.getElementById("workCarDatePill");
+    const dateText = document.getElementById("workCarDateText");
+    const buildings = Array.from(document.querySelectorAll(".work-building"));
+    const nodes = Array.from(document.querySelectorAll(".work-road-node"));
+    const cards = Array.from(document.querySelectorAll(".work-stack-card"));
+
+    if (
+      !track ||
+      !roadPath ||
+      typeof roadPath.getTotalLength !== "function" ||
+      !carGroup ||
+      !cards.length
+    ) {
+      return;
+    }
+
+    const totalLength = roadPath.getTotalLength();
+    if (roadProgress && typeof roadProgress.getTotalLength === "function") {
+      roadProgress.style.strokeDasharray = `${totalLength}`;
+      roadProgress.style.strokeDashoffset = `${totalLength}`;
+    }
+
+    const stops = [
+      { progress: 0.22, label: "2024 – OCT 2026" },
+      { progress: 0.54, label: "SEP 2023 – FEB 2024" },
+      { progress: 0.84, label: "2023 (6 MONTHS)" }
+    ];
+
+    let activeStop = 0;
+    let rafId = null;
+
+    const applyStopState = (stopIndex) => {
+      activeStop = Math.max(0, Math.min(cards.length - 1, stopIndex));
+
+      buildings.forEach((b) => {
+        b.classList.toggle("is-active", Number(b.dataset.stop) === activeStop);
+      });
+
+      nodes.forEach((n) => {
+        n.classList.toggle("is-active", Number(n.dataset.stop) === activeStop);
+      });
+
+      const isMobile = window.innerWidth <= 900;
+      cards.forEach((card, idx) => {
+        const isCurrent = idx === activeStop;
+        card.classList.toggle("is-active", isCurrent);
+
+        if (isMobile) {
+          card.style.zIndex = "";
+          card.style.transform = "";
+          card.style.opacity = "";
+          return;
+        }
+
+        const depth = idx - activeStop;
+        if (depth < 0) {
+          // Passed stops glide slightly up and fade out
+          card.style.zIndex = `${cards.length - Math.abs(depth)}`;
+          card.style.transform = `translate3d(0, ${depth * 36}px, 0) scale(0.94)`;
+          card.style.opacity = "0";
+        } else {
+          card.style.zIndex = `${cards.length - depth}`;
+          card.style.transform = `translate3d(0, ${depth * 18}px, ${-depth * 24}px) scale(${1 - depth * 0.045})`;
+          card.style.opacity = depth > 2 ? "0" : `${1 - depth * 0.16}`;
+        }
+      });
+    };
+
+    const updateRoadmap = () => {
+      rafId = null;
+      const rect = track.getBoundingClientRect();
+      const viewportH = window.innerHeight || 800;
+      const scrollable = Math.max(1, track.offsetHeight - viewportH);
+      const rawProgress = (viewportH * 0.25 - rect.top) / scrollable;
+      const progress = Math.max(0, Math.min(1, rawProgress));
+
+      // Map scroll progress across the 3 stops along the SVG path
+      const minP = stops[0].progress;
+      const maxP = stops[stops.length - 1].progress;
+      const pathProgress = minP + progress * (maxP - minP);
+      const dist = pathProgress * totalLength;
+
+      const pt = roadPath.getPointAtLength(dist);
+      const ahead = roadPath.getPointAtLength(Math.min(totalLength, dist + 4));
+      const angleDeg = (Math.atan2(ahead.y - pt.y, ahead.x - pt.x) * 180) / Math.PI;
+
+      carGroup.setAttribute("transform", `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${angleDeg.toFixed(1)})`);
+
+      if (datePill) {
+        const pillX = Math.max(66, Math.min(474, pt.x));
+        const pillY = Math.max(48, pt.y - 14);
+        datePill.setAttribute("transform", `translate(${pillX.toFixed(1)}, ${pillY.toFixed(1)})`);
+      }
+
+      if (roadProgress) {
+        roadProgress.style.strokeDashoffset = `${Math.max(0, totalLength - dist)}`;
+      }
+
+      let nextStop = 0;
+      if (progress >= 0.66) nextStop = 2;
+      else if (progress >= 0.33) nextStop = 1;
+
+      if (dateText) {
+        dateText.textContent = stops[nextStop].label;
+      }
+
+      if (nextStop !== activeStop) {
+        applyStopState(nextStop);
+      }
+    };
+
+    const requestUpdate = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(updateRoadmap);
+      }
+    };
+
+    const jumpToStop = (stopIndex) => {
+      const clamped = Math.max(0, Math.min(stops.length - 1, stopIndex));
+      const viewportH = window.innerHeight || 800;
+      const scrollable = Math.max(1, track.offsetHeight - viewportH);
+      const fractions = [0.05, 0.5, 0.95];
+      const trackTopDoc = track.getBoundingClientRect().top + window.scrollY;
+      const targetY = trackTopDoc + scrollable * fractions[clamped] - viewportH * 0.15;
+      window.scrollTo({ top: Math.max(0, targetY), behavior: "smooth" });
+    };
+
+    buildings.forEach((b) => {
+      b.addEventListener("click", () => jumpToStop(Number(b.dataset.stop)));
+    });
+
+    nodes.forEach((n) => {
+      n.addEventListener("click", () => jumpToStop(Number(n.dataset.stop)));
+    });
+
+    cards.forEach((card, idx) => {
+      card.addEventListener("click", () => {
+        const next = idx === activeStop ? (idx + 1) % cards.length : idx;
+        jumpToStop(next);
+      });
+    });
+
+    window.addEventListener("scroll", requestUpdate, { passive: true });
+    window.addEventListener("resize", () => {
+      applyStopState(activeStop);
+      requestUpdate();
+    }, { passive: true });
+
+    applyStopState(0);
+    updateRoadmap();
+  } catch (err) {
+    console.warn("Work roadmap skipped:", err);
+  }
+}
+
 
 async function initVercel3DLanyard() {
   const container = document.getElementById("lanyardStage");
@@ -1508,4 +1678,5 @@ function initInteractiveRGBGrid() {
   }
 
   render();
+
 }
