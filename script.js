@@ -16,7 +16,10 @@ document.addEventListener("DOMContentLoaded", () => {
   if (preloader) {
     setTimeout(() => {
       preloader.classList.add("hidden");
+      document.body.classList.add("hero-ready");
     }, 4300);
+  } else {
+    document.body.classList.add("hero-ready");
   }
 
   /*
@@ -152,6 +155,20 @@ document.addEventListener("DOMContentLoaded", () => {
   ========================
   */
   initVercel3DLanyard();
+
+  /*
+  ========================
+  Section 6: Bidirectional Depth-Zoom Transitions & Staggered Reveals
+  ========================
+  */
+  initScrollFadeTransitions();
+
+  /*
+  ========================
+  Section 7: Interactive Multi-Color RGB Grid + Cursor Lens Zoom & Glow
+  ========================
+  */
+  initInteractiveRGBGrid();
 });
 
 async function initVercel3DLanyard() {
@@ -915,4 +932,510 @@ async function initVercel3DLanyard() {
   }
 
   animate();
+}
+
+function initScrollFadeTransitions() {
+  // 1. Stagger Hero elements so they cascade cleanly after the preloader
+  const heroTargets = [
+    ".hero-role",
+    ".hero-heading",
+    ".hero-credential-pill",
+    ".hero-bio",
+    ".hero-cta-row",
+    ".id-portrait-wrapper"
+  ];
+
+  heroTargets.forEach((selector, index) => {
+    const el = document.querySelector(selector);
+    if (el) {
+      el.classList.add("hero-animate");
+      el.style.setProperty("--hero-delay", `${index * 110}ms`);
+    }
+  });
+
+  // 2. Register staggered inner card & element reveals
+  const singleTargets = document.querySelectorAll(
+    ".section-title, .edu-section-heading, .edu-folder-scene, .contact-box p, .contact-actions"
+  );
+  singleTargets.forEach((el) => el.classList.add("reveal-item"));
+
+  const aboutSummary = document.querySelector(".about-summary-card");
+  if (aboutSummary) {
+    aboutSummary.classList.add("reveal-item", "reveal-left");
+  }
+
+  const cardGroups = [
+    ".skills-grid .skill-card",
+    ".work-list .work-card",
+    ".projects-grid .project-card"
+  ];
+
+  cardGroups.forEach((groupSelector) => {
+    const cards = document.querySelectorAll(groupSelector);
+    cards.forEach((card, idx) => {
+      card.classList.add("reveal-item");
+      card.style.setProperty("--reveal-delay", `${idx * 85}ms`);
+    });
+  });
+
+  const allRevealItems = document.querySelectorAll(".reveal-item");
+  if ("IntersectionObserver" in window) {
+    const fadeObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+          } else {
+            entry.target.classList.remove("is-visible");
+          }
+        });
+      },
+      {
+        threshold: 0.1,
+        rootMargin: "0px 0px -24px 0px"
+      }
+    );
+    allRevealItems.forEach((el) => fadeObserver.observe(el));
+  } else {
+    allRevealItems.forEach((el) => el.classList.add("is-visible"));
+  }
+
+  // 3. Bottom-Anchored Bidirectional Depth-Zoom (Tall Sections Stay 100% Readable Until You Finish Them!)
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (prefersReducedMotion) return;
+
+  // Separate tall sub-blocks so About Me and Education each get full reading time
+  const blockGroups = [
+    {
+      anchor: document.getElementById("home"),
+      targets: [document.querySelector("#home .hero-split")],
+      isHero: true
+    },
+    {
+      anchor: document.querySelector("#about .about-split"),
+      targets: [
+        document.querySelector("#about > .container > .section-title"),
+        document.querySelector("#about .about-left")
+      ],
+      isHero: false
+    },
+    {
+      anchor: document.querySelector("#about .education-subblock"),
+      targets: [document.querySelector("#about .education-subblock")],
+      isHero: false
+    },
+    {
+      anchor: document.getElementById("skills"),
+      targets: [document.querySelector("#skills .container")],
+      isHero: false
+    },
+    {
+      anchor: document.getElementById("work"),
+      targets: [document.querySelector("#work .container")],
+      isHero: false
+    },
+    {
+      anchor: document.getElementById("projects"),
+      targets: [document.querySelector("#projects .container")],
+      isHero: false
+    },
+    {
+      anchor: document.getElementById("contact"),
+      targets: [document.querySelector("#contact .container")],
+      isHero: false
+    }
+  ].filter((item) => item.anchor);
+
+  blockGroups.forEach((group) => {
+    group.targets.forEach((t) => {
+      if (t) t.classList.add("depth-zoom-target");
+    });
+  });
+
+  let ticking = false;
+
+  const updateDepthZoom = () => {
+    ticking = false;
+    const vh = window.innerHeight || 800;
+
+    blockGroups.forEach(({ anchor, targets, isHero }) => {
+      const rect = anchor.getBoundingClientRect();
+
+      let scale = 1;
+      let translateY = 0;
+      let opacity = 1;
+
+      if (isHero) {
+        // Hero is 1 viewport tall: zoom in & drift up smoothly as you scroll down past it
+        if (rect.top < 0) {
+          const leaveDist = Math.min(vh * 0.85, Math.max(1, rect.height * 0.72));
+          const progress = Math.min(1, Math.max(0, -rect.top / leaveDist));
+          const eased = progress * progress * (3 - 2 * progress);
+
+          scale = 1 + eased * 0.075;
+          translateY = -eased * 44;
+          opacity = Math.max(0, 1 - eased * 1.12);
+        }
+      } else {
+        // Tall content blocks:
+        // 1) Entering from bottom -> rises smoothly into 100% crisp focus
+        if (rect.top > vh * 0.28) {
+          const enterStart = vh * 1.02;
+          const enterEnd = vh * 0.28;
+          const raw = (enterStart - rect.top) / (enterStart - enterEnd);
+          const progress = Math.min(1, Math.max(0, raw));
+          const eased = progress * progress * (3 - 2 * progress);
+
+          scale = 0.94 + eased * 0.06;
+          translateY = (1 - eased) * 40;
+          opacity = Math.max(0, eased);
+        }
+        // 2) Stays 100% sharp while reading! Only zooms up & fades out once its BOTTOM edge nears the top of the screen
+        else if (rect.bottom < vh * 0.42) {
+          const exitStart = vh * 0.42;
+          const exitEnd = -40;
+          const raw = (exitStart - rect.bottom) / (exitStart - exitEnd);
+          const progress = Math.min(1, Math.max(0, raw));
+          const eased = progress * progress * (3 - 2 * progress);
+
+          scale = 1 + eased * 0.065;
+          translateY = -eased * 38;
+          opacity = Math.max(0, 1 - eased * 1.1);
+        }
+      }
+
+      const transformStr =
+        Math.abs(scale - 1) < 0.001 && Math.abs(translateY) < 0.1
+          ? "none"
+          : `translate3d(0, ${translateY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+
+      targets.forEach((target) => {
+        if (!target) return;
+        target.style.transform = transformStr;
+        target.style.opacity = opacity.toFixed(3);
+      });
+    });
+  };
+
+  const requestDepthUpdate = () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(updateDepthZoom);
+    }
+  };
+
+  window.addEventListener("scroll", requestDepthUpdate, { passive: true });
+  window.addEventListener("resize", requestDepthUpdate, { passive: true });
+  updateDepthZoom();
+}
+
+function initInteractiveRGBGrid() {
+  const canvas = document.getElementById("rgbGridCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+
+  const GRID_SIZE = 56; // Matches your original 56px architectural grid
+  const LENS_RADIUS = 230; // Radius of mouse zoom & brightness spotlight
+  const ZOOM_STRENGTH = 0.24; // Subtle optical magnification under cursor
+
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+
+  // Smoothly interpolated mouse state
+  const mouse = {
+    x: -9999,
+    y: -9999,
+    targetX: -9999,
+    targetY: -9999,
+    active: false,
+    strength: 0
+  };
+
+  // Multi-color RGB pulses gliding along horizontal & vertical grid lines
+  const pulses = [];
+  const PULSE_COUNT = 22;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function spawnPulse(initial = false) {
+    const isHorizontal = Math.random() > 0.5;
+    const cols = Math.ceil(width / GRID_SIZE) + 2;
+    const rows = Math.ceil(height / GRID_SIZE) + 2;
+    const dir = Math.random() > 0.5 ? 1 : -1;
+    const speed = (1.6 + Math.random() * 2.4) * dir;
+    const length = 95 + Math.random() * 140;
+    const hue = Math.floor(Math.random() * 360); // Full 360° RGB spectrum
+
+    if (isHorizontal) {
+      const row = Math.floor(Math.random() * rows);
+      const startX = initial
+        ? Math.random() * width
+        : dir > 0
+          ? -length
+          : width + length;
+      return { isHorizontal, track: row, pos: startX, speed, length, hue };
+    } else {
+      const col = Math.floor(Math.random() * cols);
+      const startY = initial
+        ? Math.random() * height
+        : dir > 0
+          ? -length
+          : height + length;
+      return { isHorizontal, track: col, pos: startY, speed, length, hue };
+    }
+  }
+
+  resize();
+  for (let i = 0; i < PULSE_COUNT; i++) {
+    pulses.push(spawnPulse(true));
+  }
+
+  window.addEventListener("resize", resize);
+
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      mouse.targetX = e.clientX;
+      mouse.targetY = e.clientY;
+      mouse.active = true;
+    },
+    { passive: true }
+  );
+
+  window.addEventListener("pointerleave", () => {
+    mouse.active = false;
+  });
+
+  // Optical lens warp: slightly zooms grid lines outward around the cursor
+  function warpPoint(x, y) {
+    if (mouse.strength < 0.005) return { x, y, boost: 0 };
+    const dx = x - mouse.x;
+    const dy = y - mouse.y;
+    const distSq = dx * dx + dy * dy;
+    const rSq = LENS_RADIUS * LENS_RADIUS;
+
+    if (distSq >= rSq) return { x, y, boost: 0 };
+
+    const dist = Math.sqrt(distSq);
+    const falloff = 1 - dist / LENS_RADIUS;
+    const smoothFalloff = falloff * falloff * (3 - 2 * falloff);
+    const scale = 1 + ZOOM_STRENGTH * smoothFalloff * mouse.strength;
+
+    return {
+      x: mouse.x + dx * scale,
+      y: mouse.y + dy * scale,
+      boost: smoothFalloff * mouse.strength
+    };
+  }
+
+  function render() {
+    requestAnimationFrame(render);
+
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    const scrollY = window.scrollY || 0;
+    const offsetY = -(scrollY % GRID_SIZE);
+
+    // Smooth mouse tracking & hover fade
+    if (mouse.active) {
+      if (mouse.x < -1000) {
+        mouse.x = mouse.targetX;
+        mouse.y = mouse.targetY;
+      } else {
+        mouse.x += (mouse.targetX - mouse.x) * 0.16;
+        mouse.y += (mouse.targetY - mouse.y) * 0.16;
+      }
+      mouse.strength += (1 - mouse.strength) * 0.12;
+    } else {
+      mouse.strength += (0 - mouse.strength) * 0.08;
+    }
+
+    ctx.clearRect(0, 0, width, height);
+
+    const cols = Math.ceil(width / GRID_SIZE) + 1;
+    const rows = Math.ceil(height / GRID_SIZE) + 2;
+    const step = 18;
+
+    // 1. Draw Base Grid Lines (with slight zoom & brightness boost near cursor)
+    ctx.lineWidth = 1;
+    const baseAlpha = isLight ? 0.055 : 0.045;
+    const baseRGB = isLight ? "17, 19, 24" : "255, 255, 255";
+
+    // Vertical Grid Lines
+    for (let c = 0; c <= cols; c++) {
+      const gx = c * GRID_SIZE;
+      const distX = Math.abs(gx - mouse.x);
+      const nearMouse = mouse.strength > 0.01 && distX < LENS_RADIUS;
+
+      if (!nearMouse) {
+        ctx.strokeStyle = `rgba(${baseRGB}, ${baseAlpha})`;
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, height);
+        ctx.stroke();
+      } else {
+        for (let y = 0; y < height; y += step) {
+          const p1 = warpPoint(gx, y);
+          const p2 = warpPoint(gx, Math.min(height, y + step));
+          const boost = Math.max(p1.boost, p2.boost);
+
+          if (boost > 0.01) {
+            const hue = (gx * 0.4 + y * 0.3 + performance.now() * 0.04) % 360;
+            const alpha = baseAlpha + boost * (isLight ? 0.24 : 0.28);
+            ctx.strokeStyle = `hsla(${hue}, 90%, ${isLight ? 45 : 66}%, ${alpha})`;
+          } else {
+            ctx.strokeStyle = `rgba(${baseRGB}, ${baseAlpha})`;
+          }
+
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Horizontal Grid Lines
+    for (let r = 0; r <= rows; r++) {
+      const gy = r * GRID_SIZE + offsetY;
+      const distY = Math.abs(gy - mouse.y);
+      const nearMouse = mouse.strength > 0.01 && distY < LENS_RADIUS;
+
+      if (!nearMouse) {
+        ctx.strokeStyle = `rgba(${baseRGB}, ${baseAlpha})`;
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(width, gy);
+        ctx.stroke();
+      } else {
+        for (let x = 0; x < width; x += step) {
+          const p1 = warpPoint(x, gy);
+          const p2 = warpPoint(Math.min(width, x + step), gy);
+          const boost = Math.max(p1.boost, p2.boost);
+
+          if (boost > 0.01) {
+            const hue = (x * 0.3 + gy * 0.4 + performance.now() * 0.04) % 360;
+            const alpha = baseAlpha + boost * (isLight ? 0.24 : 0.28);
+            ctx.strokeStyle = `hsla(${hue}, 90%, ${isLight ? 45 : 66}%, ${alpha})`;
+          } else {
+            ctx.strokeStyle = `rgba(${baseRGB}, ${baseAlpha})`;
+          }
+
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 2. Brighten Grid Intersections Inside the Hover Spotlight
+    if (mouse.strength > 0.02) {
+      const startCol = Math.max(0, Math.floor((mouse.x - LENS_RADIUS) / GRID_SIZE));
+      const endCol = Math.min(cols, Math.ceil((mouse.x + LENS_RADIUS) / GRID_SIZE));
+      const startRow = Math.max(0, Math.floor((mouse.y - offsetY - LENS_RADIUS) / GRID_SIZE));
+      const endRow = Math.min(rows, Math.ceil((mouse.y - offsetY + LENS_RADIUS) / GRID_SIZE));
+
+      for (let c = startCol; c <= endCol; c++) {
+        for (let r = startRow; r <= endRow; r++) {
+          const ix = c * GRID_SIZE;
+          const iy = r * GRID_SIZE + offsetY;
+          const wp = warpPoint(ix, iy);
+
+          if (wp.boost > 0.04) {
+            const hue = (ix * 0.5 + iy * 0.5 + performance.now() * 0.06) % 360;
+            ctx.fillStyle = `hsla(${hue}, 95%, ${isLight ? 46 : 70}%, ${wp.boost * 0.75})`;
+            ctx.beginPath();
+            ctx.arc(wp.x, wp.y, 1.4 + wp.boost * 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    }
+
+    // 3. Draw Moving Full-Spectrum RGB Light Streaks Along the Grid Lines
+    ctx.lineCap = "round";
+    for (let i = 0; i < pulses.length; i++) {
+      const p = pulses[i];
+      p.pos += p.speed;
+      p.hue = (p.hue + 0.45) % 360;
+
+      if (p.isHorizontal) {
+        const y = p.track * GRID_SIZE + offsetY;
+        const x1 = p.pos;
+        const x2 = p.pos - Math.sign(p.speed) * p.length;
+
+        if ((p.speed > 0 && x2 > width + 40) || (p.speed < 0 && x2 < -40)) {
+          pulses[i] = spawnPulse(false);
+          continue;
+        }
+
+        const wpHead = warpPoint(x1, y);
+        const wpTail = warpPoint(x2, y);
+        const hoverBoost = Math.max(wpHead.boost, wpTail.boost);
+
+        const grad = ctx.createLinearGradient(wpHead.x, wpHead.y, wpTail.x, wpTail.y);
+        const alphaHead = (isLight ? 0.65 : 0.85) + hoverBoost * 0.15;
+        const lightness = isLight ? 46 : 62;
+
+        grad.addColorStop(0, `hsla(${p.hue}, 95%, ${lightness + 12}%, ${alphaHead})`);
+        grad.addColorStop(0.45, `hsla(${(p.hue + 45) % 360}, 92%, ${lightness}%, ${alphaHead * 0.55})`);
+        grad.addColorStop(1, `hsla(${(p.hue + 90) % 360}, 90%, ${lightness}%, 0)`);
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.6 + hoverBoost * 1.2;
+        ctx.beginPath();
+        ctx.moveTo(wpHead.x, wpHead.y);
+        ctx.lineTo(wpTail.x, wpTail.y);
+        ctx.stroke();
+
+        ctx.fillStyle = `hsla(${p.hue}, 100%, ${isLight ? 52 : 76}%, ${alphaHead})`;
+        ctx.beginPath();
+        ctx.arc(wpHead.x, wpHead.y, 2 + hoverBoost * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const x = p.track * GRID_SIZE;
+        const y1 = p.pos;
+        const y2 = p.pos - Math.sign(p.speed) * p.length;
+
+        if ((p.speed > 0 && y2 > height + 40) || (p.speed < 0 && y2 < -40)) {
+          pulses[i] = spawnPulse(false);
+          continue;
+        }
+
+        const wpHead = warpPoint(x, y1);
+        const wpTail = warpPoint(x, y2);
+        const hoverBoost = Math.max(wpHead.boost, wpTail.boost);
+
+        const grad = ctx.createLinearGradient(wpHead.x, wpHead.y, wpTail.x, wpTail.y);
+        const alphaHead = (isLight ? 0.65 : 0.85) + hoverBoost * 0.15;
+        const lightness = isLight ? 46 : 62;
+
+        grad.addColorStop(0, `hsla(${p.hue}, 95%, ${lightness + 12}%, ${alphaHead})`);
+        grad.addColorStop(0.45, `hsla(${(p.hue + 45) % 360}, 92%, ${lightness}%, ${alphaHead * 0.55})`);
+        grad.addColorStop(1, `hsla(${(p.hue + 90) % 360}, 90%, ${lightness}%, 0)`);
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.6 + hoverBoost * 1.2;
+        ctx.beginPath();
+        ctx.moveTo(wpHead.x, wpHead.y);
+        ctx.lineTo(wpTail.x, wpTail.y);
+        ctx.stroke();
+
+        ctx.fillStyle = `hsla(${p.hue}, 100%, ${isLight ? 52 : 76}%, ${alphaHead})`;
+        ctx.beginPath();
+        ctx.arc(wpHead.x, wpHead.y, 2 + hoverBoost * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  render();
 }

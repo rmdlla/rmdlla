@@ -68,7 +68,7 @@ Section 0: Design Tokens & Theme Variables
 
 /*
 ========================
-Section 1: Global Reset & Full-Page Grid Background
+Section 1: Global Reset & Interactive RGB Grid Canvas
 ========================
 */
 *,
@@ -86,13 +86,30 @@ html {
 body {
   font-family: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
   background-color: var(--bg);
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: 56px 56px;
   color: var(--text);
   line-height: 1.6;
   transition: background-color 0.35s ease, color 0.35s ease;
+  position: relative;
+}
+
+/* Full-Viewport Interactive RGB Grid Layer */
+.rgb-grid-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+
+/* Ensure all page content renders cleanly above the interactive grid canvas */
+.navbar-wrapper,
+.hero,
+.section,
+.footer {
+  position: relative;
+  z-index: 1;
 }
 
 .container {
@@ -1003,5 +1020,76 @@ Section 10: Responsive Tablet & Mobile
 
   .hero {
     padding-top: 10rem;
+  }
+}
+
+/*
+========================
+Section 11: Bidirectional Depth-Zoom Section Transitions & Card Reveals
+========================
+*/
+
+/* Smooth Depth-Zoom Targets (Inner containers so 3D Lanyard raycasting stays exact) */
+.depth-zoom-target {
+  will-change: transform, opacity;
+  transform-origin: center center;
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.16s linear;
+}
+
+/* Staggered Card & Element Reveals inside each section */
+.reveal-item {
+  opacity: 0;
+  transform: translateY(22px) scale(0.985);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.reveal-item.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Subtle lateral slide variants for split layouts */
+.reveal-left {
+  transform: translateX(-24px);
+}
+
+.reveal-right {
+  transform: translateX(24px);
+}
+
+.reveal-left.is-visible,
+.reveal-right.is-visible {
+  transform: translateX(0);
+}
+
+/* Hero Cascade Entrance (triggers right as preloader fades out) */
+.hero-animate {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--hero-delay, 0ms);
+}
+
+body.hero-ready .hero-animate {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Respect users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .depth-zoom-target,
+  .reveal-item,
+  .hero-animate {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }
