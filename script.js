@@ -158,14 +158,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /*
   ========================
-  Section 6: Bidirectional Depth-Zoom Transitions & Staggered Reveals
+  Section 6: Bottom-Anchored Bidirectional Depth-Zoom & Staggered Reveals
   ========================
   */
   initScrollFadeTransitions();
 
   /*
   ========================
-  Section 7: Interactive Multi-Color RGB Grid + Cursor Lens Zoom & Glow
+  Section 7: Interactive Skills & Tech Stack Carousel
+  ========================
+  */
+  initSkillsCarousel();
+
+  /*
+  ========================
+  Section 8: Interactive Multi-Color RGB Grid + Cursor Lens Zoom & Glow
   ========================
   */
   initInteractiveRGBGrid();
@@ -955,7 +962,7 @@ function initScrollFadeTransitions() {
 
   // 2. Register staggered inner card & element reveals
   const singleTargets = document.querySelectorAll(
-    ".section-title, .edu-section-heading, .edu-folder-scene, .contact-box p, .contact-actions"
+    ".section-title, .skills-subtitle, .skills-carousel-wrapper, .edu-section-heading, .edu-folder-scene, .contact-box p, .contact-actions"
   );
   singleTargets.forEach((el) => el.classList.add("reveal-item"));
 
@@ -965,7 +972,6 @@ function initScrollFadeTransitions() {
   }
 
   const cardGroups = [
-    ".skills-grid .skill-card",
     ".work-list .work-card",
     ".projects-grid .project-card"
   ];
@@ -1000,7 +1006,7 @@ function initScrollFadeTransitions() {
     allRevealItems.forEach((el) => el.classList.add("is-visible"));
   }
 
-  // 3. Bottom-Anchored Bidirectional Depth-Zoom (Tall Sections Stay 100% Readable Until You Finish Them!)
+  // 3. Bottom-Anchored Bidirectional Depth-Zoom (Tall Sections Stay 100% Readable Until You Finish Them)
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (prefersReducedMotion) return;
 
@@ -1129,20 +1135,92 @@ function initScrollFadeTransitions() {
   updateDepthZoom();
 }
 
+function initSkillsCarousel() {
+  const carousel = document.getElementById("skillsCarousel");
+  if (!carousel) return;
+
+  const slides = Array.from(carousel.querySelectorAll(".skills-slide"));
+  const dots = Array.from(carousel.querySelectorAll(".skills-dot"));
+  const prevBtn = document.getElementById("skillsPrevBtn");
+  const nextBtn = document.getElementById("skillsNextBtn");
+
+  if (slides.length === 0) return;
+
+  let currentIndex = 0;
+
+  const showSlide = (nextIndex, direction = "next") => {
+    const total = slides.length;
+    const targetIndex = (nextIndex + total) % total;
+
+    slides.forEach((slide, idx) => {
+      slide.classList.remove("is-active", "slide-from-right", "slide-from-left");
+      if (idx === targetIndex) {
+        slide.classList.add("is-active");
+        slide.classList.add(direction === "prev" ? "slide-from-left" : "slide-from-right");
+      }
+    });
+
+    dots.forEach((dot, idx) => {
+      dot.classList.toggle("active", idx === targetIndex);
+    });
+
+    currentIndex = targetIndex;
+  };
+
+  if (prevBtn) {
+    prevBtn.addEventListener("click", () => showSlide(currentIndex - 1, "prev"));
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener("click", () => showSlide(currentIndex + 1, "next"));
+  }
+
+  dots.forEach((dot, idx) => {
+    dot.addEventListener("click", () => {
+      const dir = idx < currentIndex ? "prev" : "next";
+      showSlide(idx, dir);
+    });
+  });
+
+  // Touch swipe support on mobile/tablet
+  let touchStartX = 0;
+  carousel.addEventListener(
+    "touchstart",
+    (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    },
+    { passive: true }
+  );
+
+  carousel.addEventListener(
+    "touchend",
+    (e) => {
+      const diff = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(diff) > 45) {
+        if (diff < 0) {
+          showSlide(currentIndex + 1, "next");
+        } else {
+          showSlide(currentIndex - 1, "prev");
+        }
+      }
+    },
+    { passive: true }
+  );
+}
+
 function initInteractiveRGBGrid() {
   const canvas = document.getElementById("rgbGridCanvas");
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
 
-  const GRID_SIZE = 56; // Matches your original 56px architectural grid
-  const LENS_RADIUS = 230; // Radius of mouse zoom & brightness spotlight
-  const ZOOM_STRENGTH = 0.24; // Subtle optical magnification under cursor
+  const GRID_SIZE = 56;
+  const LENS_RADIUS = 230;
+  const ZOOM_STRENGTH = 0.24;
 
   let width = 0;
   let height = 0;
   let dpr = 1;
 
-  // Smoothly interpolated mouse state
   const mouse = {
     x: -9999,
     y: -9999,
@@ -1152,7 +1230,6 @@ function initInteractiveRGBGrid() {
     strength: 0
   };
 
-  // Multi-color RGB pulses gliding along horizontal & vertical grid lines
   const pulses = [];
   const PULSE_COUNT = 22;
 
@@ -1172,7 +1249,7 @@ function initInteractiveRGBGrid() {
     const dir = Math.random() > 0.5 ? 1 : -1;
     const speed = (1.6 + Math.random() * 2.4) * dir;
     const length = 95 + Math.random() * 140;
-    const hue = Math.floor(Math.random() * 360); // Full 360° RGB spectrum
+    const hue = Math.floor(Math.random() * 360);
 
     if (isHorizontal) {
       const row = Math.floor(Math.random() * rows);
@@ -1214,7 +1291,6 @@ function initInteractiveRGBGrid() {
     mouse.active = false;
   });
 
-  // Optical lens warp: slightly zooms grid lines outward around the cursor
   function warpPoint(x, y) {
     if (mouse.strength < 0.005) return { x, y, boost: 0 };
     const dx = x - mouse.x;
@@ -1243,7 +1319,6 @@ function initInteractiveRGBGrid() {
     const scrollY = window.scrollY || 0;
     const offsetY = -(scrollY % GRID_SIZE);
 
-    // Smooth mouse tracking & hover fade
     if (mouse.active) {
       if (mouse.x < -1000) {
         mouse.x = mouse.targetX;
@@ -1263,12 +1338,10 @@ function initInteractiveRGBGrid() {
     const rows = Math.ceil(height / GRID_SIZE) + 2;
     const step = 18;
 
-    // 1. Draw Base Grid Lines (with slight zoom & brightness boost near cursor)
     ctx.lineWidth = 1;
     const baseAlpha = isLight ? 0.055 : 0.045;
     const baseRGB = isLight ? "17, 19, 24" : "255, 255, 255";
 
-    // Vertical Grid Lines
     for (let c = 0; c <= cols; c++) {
       const gx = c * GRID_SIZE;
       const distX = Math.abs(gx - mouse.x);
@@ -1302,7 +1375,6 @@ function initInteractiveRGBGrid() {
       }
     }
 
-    // Horizontal Grid Lines
     for (let r = 0; r <= rows; r++) {
       const gy = r * GRID_SIZE + offsetY;
       const distY = Math.abs(gy - mouse.y);
@@ -1336,7 +1408,6 @@ function initInteractiveRGBGrid() {
       }
     }
 
-    // 2. Brighten Grid Intersections Inside the Hover Spotlight
     if (mouse.strength > 0.02) {
       const startCol = Math.max(0, Math.floor((mouse.x - LENS_RADIUS) / GRID_SIZE));
       const endCol = Math.min(cols, Math.ceil((mouse.x + LENS_RADIUS) / GRID_SIZE));
@@ -1360,7 +1431,6 @@ function initInteractiveRGBGrid() {
       }
     }
 
-    // 3. Draw Moving Full-Spectrum RGB Light Streaks Along the Grid Lines
     ctx.lineCap = "round";
     for (let i = 0; i < pulses.length; i++) {
       const p = pulses[i];
