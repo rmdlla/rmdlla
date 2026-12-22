@@ -260,6 +260,7 @@
       </div>
 
       <!-- Education Subsection (Under About Me — Transparent Soft-Glass Flippable Folder) -->
+      <!-- Education Subsection (Under About Me — Frosted Soft-Glass Flippable Folder) -->
       <div id="education" class="education-subblock">
         <h3 class="edu-section-heading">
           <svg class="edu-heading-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -272,7 +273,7 @@
         <div class="edu-folder-scene">
           <div class="edu-folder-3d" id="eduFolderCard" title="Click folder to flip">
 
-            <!-- FRONT OF TRANSPARENT SOFT-GLASS FOLDER -->
+            <!-- FRONT OF FROSTED SOFT-GLASS FOLDER -->
             <article class="edu-folder-face edu-folder-front">
               <div class="edu-folder-tab">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -306,9 +307,9 @@
               </div>
             </article>
 
-            <!-- BACK OF TRANSPARENT SOFT-GLASS FOLDER -->
+            <!-- BACK OF FROSTED SOFT-GLASS FOLDER -->
             <article class="edu-folder-face edu-folder-back" aria-hidden="true">
-              <div class="edu-folder-tab edu-folder-tab-back">
+              <div class="edu-folder-tab edu-folder-tab-back" id="eduArchiveTab" title="PLANT-TECH Archive">
                 <span>PLANT-TECH // ARCHIVE</span>
               </div>
 
@@ -321,33 +322,40 @@
                     </div>
                   </div>
 
-                  <!-- Visual Preview & System Highlights -->
+                  <!-- Rephrased Summary & Hardware Chips -->
                   <div class="edu-back-preview-box">
                     <div class="edu-preview-badge-row">
                       <span>4.0m &times; 2.0m Greenhouse</span>
                       <span>Arduino + GSM + Solar</span>
                     </div>
                     <p class="edu-back-summary">
-                      Automated climate monitoring, soil &amp; micro-climate sensing, SMS remote alerts via GSM module, and off-grid solar power enclosure.
+                      Closed-loop climate and soil monitoring with automated irrigation, river-fed reservoir refill, SIM800L GSM SMS alerts, and off-grid solar battery storage.
                     </p>
                     <div class="edu-back-chips">
-                      <span>Arduino Uno / Mega</span>
-                      <span>GSM SMS Module</span>
-                      <span>Solar Power</span>
-                      <span>Automated Irrigation</span>
+                      <span>Arduino / ESP32</span>
+                      <span>SIM800L GSM</span>
+                      <span>MPPT + LiFePO4</span>
+                      <span>Ultrasonic &amp; DHT22</span>
                     </div>
                   </div>
 
-                  <!-- Future Slots for Photo Op & Certification -->
+                  <!-- Clickable Photo Op & Certification Slots -->
                   <div class="edu-archive-slots">
-                    <div class="edu-slot-card">
-                      <span class="edu-slot-label">PHOTO OP</span>
-                      <span class="edu-slot-status">Award Photo Ready Soon</span>
-                    </div>
-                    <div class="edu-slot-card">
-                      <span class="edu-slot-label">CERTIFICATION</span>
-                      <span class="edu-slot-status">Certificate Upload Soon</span>
-                    </div>
+                    <button type="button" class="edu-slot-card" data-archive-slot="photo">
+                      <span class="edu-slot-top">
+                        <span class="edu-slot-label">PHOTO OP</span>
+                        <span class="edu-slot-owner-badge" hidden>+ Add</span>
+                      </span>
+                      <span class="edu-slot-status" id="eduPhotoSlotStatus">View Gallery (Empty)</span>
+                    </button>
+
+                    <button type="button" class="edu-slot-card" data-archive-slot="cert">
+                      <span class="edu-slot-top">
+                        <span class="edu-slot-label">CERTIFICATION</span>
+                        <span class="edu-slot-owner-badge" hidden>+ Add</span>
+                      </span>
+                      <span class="edu-slot-status" id="eduCertSlotStatus">View Credentials (Empty)</span>
+                    </button>
                   </div>
 
                   <div class="edu-folder-footer">

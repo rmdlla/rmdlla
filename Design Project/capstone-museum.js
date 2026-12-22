@@ -29,6 +29,233 @@ document.addEventListener("DOMContentLoaded", () => {
       const nextState = !folderCard.classList.contains("is-flipped");
       setFlipped(nextState);
     });
+
+    // =====================================================
+    // Photo Op & Certification Archive (Viewer vs. Owner Mode)
+    // =====================================================
+    const STORAGE_KEY = "jj_planttech_archive_v1";
+    const urlParams = new URLSearchParams(window.location.search);
+    let isOwnerMode = urlParams.get("edit") === "jj" || localStorage.getItem("jj_owner_mode") === "1";
+
+    if (urlParams.get("edit") === "jj") {
+      localStorage.setItem("jj_owner_mode", "1");
+    } else if (urlParams.get("edit") === "0") {
+      localStorage.removeItem("jj_owner_mode");
+      isOwnerMode = false;
+    }
+
+    function loadArchiveData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            photo: Array.isArray(parsed.photo) ? parsed.photo : [],
+            cert: Array.isArray(parsed.cert) ? parsed.cert : []
+          };
+        }
+      } catch (_) {}
+      return { photo: [], cert: [] };
+    }
+
+    let archiveData = loadArchiveData();
+
+    function saveArchiveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(archiveData));
+      } catch (_) {
+        alert("Storage full — please use slightly smaller image files.");
+      }
+      updateSlotStatuses();
+    }
+
+    const photoStatusEl = document.getElementById("eduPhotoSlotStatus");
+    const certStatusEl = document.getElementById("eduCertSlotStatus");
+    const ownerBadges = folderCard.querySelectorAll(".edu-slot-owner-badge");
+
+    function updateSlotStatuses() {
+      ownerBadges.forEach((b) => {
+        b.hidden = !isOwnerMode;
+      });
+      if (photoStatusEl) {
+        photoStatusEl.textContent =
+          archiveData.photo.length > 0
+            ? `${archiveData.photo.length} Photo${archiveData.photo.length > 1 ? "s" : ""} Uploaded`
+            : "View Gallery (Empty)";
+      }
+      if (certStatusEl) {
+        certStatusEl.textContent =
+          archiveData.cert.length > 0
+            ? `${archiveData.cert.length} Certificate${archiveData.cert.length > 1 ? "s" : ""} Uploaded`
+            : "View Credentials (Empty)";
+      }
+      syncFolderHeight();
+    }
+
+    updateSlotStatuses();
+
+    // Secret shortcut for JJ: double-click "PLANT-TECH // ARCHIVE" tab to toggle Owner Mode
+    const archiveTab = document.getElementById("eduArchiveTab");
+    if (archiveTab) {
+      archiveTab.addEventListener("dblclick", (e) => {
+        e.stopPropagation();
+        isOwnerMode = !isOwnerMode;
+        if (isOwnerMode) localStorage.setItem("jj_owner_mode", "1");
+        else localStorage.removeItem("jj_owner_mode");
+        updateSlotStatuses();
+      });
+    }
+
+    // Build Archive Lightbox Modal
+    const archiveBackdrop = document.createElement("div");
+    archiveBackdrop.className = "edu-archive-backdrop";
+    archiveBackdrop.innerHTML = `
+      <div class="edu-archive-modal" role="dialog" aria-modal="true">
+        <div class="edu-archive-modal-head">
+          <div>
+            <div class="edu-archive-modal-title" id="eduArchiveModalTitle">Photo Op</div>
+            <div class="edu-archive-modal-sub" id="eduArchiveModalSub">PLANT-TECH // ARCHIVE</div>
+          </div>
+          <button type="button" class="edu-archive-close" id="eduArchiveCloseBtn" aria-label="Close">&times;</button>
+        </div>
+        <div id="eduArchiveOwnerArea"></div>
+        <div id="eduArchiveContentArea"></div>
+        <input type="file" id="eduArchiveFileInput" accept="image/*" multiple hidden />
+      </div>
+    `;
+    document.body.appendChild(archiveBackdrop);
+
+    const modalTitleEl = archiveBackdrop.querySelector("#eduArchiveModalTitle");
+    const modalSubEl = archiveBackdrop.querySelector("#eduArchiveModalSub");
+    const ownerAreaEl = archiveBackdrop.querySelector("#eduArchiveOwnerArea");
+    const contentAreaEl = archiveBackdrop.querySelector("#eduArchiveContentArea");
+    const fileInputEl = archiveBackdrop.querySelector("#eduArchiveFileInput");
+    const closeArchiveBtn = archiveBackdrop.querySelector("#eduArchiveCloseBtn");
+
+    let activeSlot = "photo";
+
+    function renderArchiveModal() {
+      const isPhoto = activeSlot === "photo";
+      const items = archiveData[activeSlot] || [];
+      modalTitleEl.textContent = isPhoto ? "Award & Build Photo Op" : "Certifications & Credentials";
+      modalSubEl.textContent = isPhoto
+        ? "PLANT-TECH Smart Greenhouse Gallery"
+        : "PLSP Best Design Project & Credentials";
+
+      if (isOwnerMode) {
+        ownerAreaEl.innerHTML = `
+          <div class="edu-owner-toolbar">
+            <button type="button" class="edu-owner-add-btn" id="eduOwnerAddBtn">
+              <span>+ Add ${isPhoto ? "Photo" : "Certificate"}</span>
+            </button>
+            <button type="button" class="edu-owner-export-btn" id="eduOwnerExportBtn">
+              Export Archive JSON
+            </button>
+          </div>
+        `;
+        ownerAreaEl.querySelector("#eduOwnerAddBtn").addEventListener("click", () => {
+          fileInputEl.value = "";
+          fileInputEl.click();
+        });
+        ownerAreaEl.querySelector("#eduOwnerExportBtn").addEventListener("click", () => {
+          const blob = new Blob([JSON.stringify(archiveData, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "plant-tech-archive.json";
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+      } else {
+        ownerAreaEl.innerHTML = "";
+      }
+
+      if (items.length === 0) {
+        contentAreaEl.innerHTML = `
+          <div class="edu-archive-empty">
+            ${
+              isPhoto
+                ? "No award or prototype photos have been uploaded yet."
+                : "No certifications have been uploaded yet."
+            }
+          </div>
+        `;
+        return;
+      }
+
+      contentAreaEl.innerHTML = `
+        <div class="edu-archive-grid">
+          ${items
+            .map(
+              (item, idx) => `
+            <div class="edu-archive-item">
+              <img src="${item.src}" alt="${item.title}" />
+              <div class="edu-archive-item-caption">
+                <span>${item.title}</span>
+                ${
+                  isOwnerMode
+                    ? `<button type="button" class="edu-archive-del-btn" data-del-idx="${idx}">Remove</button>`
+                    : ""
+                }
+              </div>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+      `;
+
+      if (isOwnerMode) {
+        contentAreaEl.querySelectorAll("[data-del-idx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.dataset.delIdx);
+            archiveData[activeSlot].splice(idx, 1);
+            saveArchiveData();
+            renderArchiveModal();
+          });
+        });
+      }
+    }
+
+    fileInputEl.addEventListener("change", () => {
+      const files = Array.from(fileInputEl.files || []);
+      if (!files.length) return;
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const cleanName = file.name.replace(/\.[^/.]+$/, "");
+          archiveData[activeSlot].push({
+            title: cleanName || (activeSlot === "photo" ? "Award Photo" : "Certificate"),
+            src: reader.result
+          });
+          saveArchiveData();
+          renderArchiveModal();
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    function openArchiveModal(slot) {
+      activeSlot = slot;
+      renderArchiveModal();
+      archiveBackdrop.classList.add("is-open");
+    }
+
+    function closeArchiveModal() {
+      archiveBackdrop.classList.remove("is-open");
+    }
+
+    folderCard.querySelectorAll("[data-archive-slot]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openArchiveModal(btn.dataset.archiveSlot);
+      });
+    });
+
+    closeArchiveBtn.addEventListener("click", closeArchiveModal);
+    archiveBackdrop.addEventListener("click", (e) => {
+      if (e.target === archiveBackdrop) closeArchiveModal();
+    });
   }
 
   let museumController = null;
