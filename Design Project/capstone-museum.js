@@ -58,12 +58,11 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 /**
- * PLANT-TECH Smart Greenhouse Digital Twin (With Mountain River Intake & Ultrasonic Level Control)
+ * PLANT-TECH Smart Greenhouse Digital Twin
  * - Left-Aligned "☰ Setting" Drawer ("Plant Tech Setting") + 1-Click Reset All
  * - Rear Mountain River + Submersible Intake Pump + Ultrasonic Tank Sensor (<20% ON, >90% OFF)
- * - Live Telemetry Status Pill + Engineering Specs Modal ("ⓘ Specs")
- * - Floating 3D Hotspot Pins + Volumetric Grow-Lamp Beams
- * - Mobile Responsive Overlay Stacking + Two-Finger Pinch-to-Zoom + Manual River Pump Testing
+ * - Horizontal Tactile Actuator Pushbuttons on Control Box Faceplate
+ * - Floating 3D Hotspot Pins (Including Control Box) + Live Telemetry Status Pill
  */
 async function createPlantTechMuseum() {
   const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js");
@@ -149,6 +148,63 @@ async function createPlantTechMuseum() {
         color: #38bdf8;
         font-variant-numeric: tabular-nums;
       }
+      /* Horizontal Row of Tactile Pushbuttons with Labels Underneath */
+      .pt-tactile-row {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 4px;
+        align-items: start;
+        padding-top: 2px;
+      }
+      .pt-tactile-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+      }
+      .pt-tactile-row .pt-tactile-btn {
+        position: relative;
+        width: 34px;
+        height: 34px;
+        transition: box-shadow 0.16s ease, border-color 0.16s ease, transform 0.08s ease;
+      }
+      .pt-tactile-row .pt-tactile-btn::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(148, 163, 184, 0.28);
+        transition: background 0.16s ease, box-shadow 0.16s ease;
+      }
+      .pt-tactile-row .pt-tactile-btn.is-on {
+        box-shadow: 0 0 0 2px #22c55e, 0 0 12px rgba(34, 197, 94, 0.65), inset 0 2px 4px rgba(255, 255, 255, 0.16);
+      }
+      .pt-tactile-row .pt-tactile-btn.is-on::after {
+        background: #4ade80;
+        box-shadow: 0 0 8px #22c55e;
+      }
+      .pt-tactile-row .pt-tactile-btn[data-actuator="riverPump"].is-on {
+        box-shadow: 0 0 0 2px #38bdf8, 0 0 12px rgba(56, 189, 248, 0.7), inset 0 2px 4px rgba(255, 255, 255, 0.16);
+      }
+      .pt-tactile-row .pt-tactile-btn[data-actuator="riverPump"].is-on::after {
+        background: #38bdf8;
+        box-shadow: 0 0 8px #0284c7;
+      }
+      .pt-tactile-sub-label {
+        font-size: 0.56rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        padding: 2px 4px;
+        width: 100%;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
       .pt-specs-modal {
         position: absolute;
         top: 50%;
@@ -228,7 +284,7 @@ async function createPlantTechMuseum() {
   backdrop.setAttribute("aria-label", "PLANT-TECH Smart Greenhouse 3D Pop-Up View");
   backdrop.innerHTML = `
     <div class="planttech-window">
-      <!-- Clean Uncluttered Top Header -->
+      <!-- Clean Top Header -->
       <div class="pt-window-header">
         <div class="pt-window-title-group" style="display:flex; align-items:center; gap:10px;">
           <button type="button" class="pt-hud-btn is-active" id="ptMenuToggleBtn">&#9776; Setting</button>
@@ -238,7 +294,6 @@ async function createPlantTechMuseum() {
         </div>
         <div class="pt-window-actions">
           <button type="button" class="pt-hud-btn" id="ptRunDemoBtn" style="border-color: rgba(52, 211, 153, 0.55); background: rgba(16, 185, 129, 0.18);">Run Live Demo</button>
-          <button type="button" class="pt-hud-btn" id="ptControlPanelBtn">Control Panel</button>
           <button type="button" class="pt-hud-btn" id="ptSpecsBtn" title="Hardware & Thesis Specs">&#9432; Specs</button>
           <button type="button" class="pt-hud-btn pt-hud-close" id="ptCloseModalBtn">&times;</button>
         </div>
@@ -266,6 +321,7 @@ async function createPlantTechMuseum() {
 
         <!-- 3D Floating Hotspot Pins -->
         <div id="ptPinLayer" style="position:absolute; inset:0; pointer-events:none; z-index:14;">
+          <button type="button" class="pt-3d-pin" id="ptPinControlBox" style="pointer-events:auto;"><span class="pt-3d-pin-dot"></span>Control Box</button>
           <button type="button" class="pt-3d-pin" id="ptPinSolar" style="pointer-events:auto;"><span class="pt-3d-pin-dot"></span>Solar &amp; MPPT</button>
           <button type="button" class="pt-3d-pin" id="ptPinFan" style="pointer-events:auto;"><span class="pt-3d-pin-dot"></span>Exhaust Fan</button>
           <button type="button" class="pt-3d-pin" id="ptPinFogger" style="pointer-events:auto;"><span class="pt-3d-pin-dot"></span>Fogger</button>
@@ -448,32 +504,33 @@ async function createPlantTechMuseum() {
             </div>
           </div>
 
+          <!-- Horizontal Row of Round Tactile Actuator Buttons with Labels Below -->
           <div class="pt-manual-bank">
             <div class="pt-manual-bank-title">
               <span>Actuator Controls</span>
               <span id="ptActuatorModeTag">AUTO DRIVEN</span>
             </div>
-            <div class="pt-actuator-grid">
-              <button type="button" class="pt-actuator-btn" id="ptActLightsBtn" data-actuator="lights">
-                <span>LIGHTS</span>
-                <span class="pt-actuator-led"></span>
-              </button>
-              <button type="button" class="pt-actuator-btn" id="ptActFanBtn" data-actuator="fan">
-                <span>FAN</span>
-                <span class="pt-actuator-led"></span>
-              </button>
-              <button type="button" class="pt-actuator-btn" id="ptActPumpBtn" data-actuator="pump">
-                <span>WATER PUMP</span>
-                <span class="pt-actuator-led"></span>
-              </button>
-              <button type="button" class="pt-actuator-btn" id="ptActHumidifierBtn" data-actuator="humidifier">
-                <span>FOGGER</span>
-                <span class="pt-actuator-led"></span>
-              </button>
-              <button type="button" class="pt-actuator-btn" id="ptActRiverPumpBtn" data-actuator="riverPump" style="grid-column: span 2;">
-                <span>RIVER INTAKE PUMP</span>
-                <span class="pt-actuator-led"></span>
-              </button>
+            <div class="pt-tactile-row">
+              <div class="pt-tactile-col">
+                <button type="button" class="pt-tactile-btn" id="ptActLightsBtn" data-actuator="lights" aria-label="Toggle Lights"></button>
+                <span class="pt-placard-label pt-tactile-sub-label">LIGHTS</span>
+              </div>
+              <div class="pt-tactile-col">
+                <button type="button" class="pt-tactile-btn" id="ptActFanBtn" data-actuator="fan" aria-label="Toggle Fan"></button>
+                <span class="pt-placard-label pt-tactile-sub-label">FAN</span>
+              </div>
+              <div class="pt-tactile-col">
+                <button type="button" class="pt-tactile-btn" id="ptActPumpBtn" data-actuator="pump" aria-label="Toggle Water Pump"></button>
+                <span class="pt-placard-label pt-tactile-sub-label">PUMP</span>
+              </div>
+              <div class="pt-tactile-col">
+                <button type="button" class="pt-tactile-btn" id="ptActHumidifierBtn" data-actuator="humidifier" aria-label="Toggle Fogger"></button>
+                <span class="pt-placard-label pt-tactile-sub-label">FOGGER</span>
+              </div>
+              <div class="pt-tactile-col">
+                <button type="button" class="pt-tactile-btn" id="ptActRiverPumpBtn" data-actuator="riverPump" aria-label="Toggle River Pump"></button>
+                <span class="pt-placard-label pt-tactile-sub-label">RIVER</span>
+              </div>
             </div>
           </div>
 
@@ -548,7 +605,7 @@ async function createPlantTechMuseum() {
         </aside>
 
         <div class="pt-hud-bottom">
-          Click Control Box for LCD Panel &bull; Use <strong>&#9776; Setting</strong> &rarr; <strong>River Intake</strong> to view mountain stream &bull; Tap <strong>Mobile Phone</strong>
+          Click the Control Box &bull; Use <strong>&#9776; Setting</strong> &bull; Tap <strong>Mobile Phone</strong>
         </div>
       </div>
     </div>
@@ -573,6 +630,7 @@ async function createPlantTechMuseum() {
   const pillActuators = backdrop.querySelector("#ptPillActuators");
 
   const pinLayer = backdrop.querySelector("#ptPinLayer");
+  const pinControlBox = backdrop.querySelector("#ptPinControlBox");
   const pinSolar = backdrop.querySelector("#ptPinSolar");
   const pinFan = backdrop.querySelector("#ptPinFan");
   const pinFogger = backdrop.querySelector("#ptPinFogger");
@@ -591,7 +649,6 @@ async function createPlantTechMuseum() {
   const stopDemoBtn = backdrop.querySelector("#ptStopDemoBtn");
   const xrayLegend = backdrop.querySelector("#ptXrayLegend");
 
-  const controlPanelBtn = backdrop.querySelector("#ptControlPanelBtn");
   const floatingPhoneBtn = backdrop.querySelector("#ptFloatingPhoneBtn");
   const interiorViewBtn = backdrop.querySelector("#ptInteriorViewBtn");
   const toggleDoorBtn = backdrop.querySelector("#ptToggleDoorBtn");
@@ -1077,7 +1134,6 @@ async function createPlantTechMuseum() {
 
   function getActiveActuators() {
     if (systemState.mode === "MANUAL") {
-      // Hardware ultrasonic overflow safety cutoff at >= 96% even in Manual testing
       if (systemState.manualActuators.riverPump && systemState.tankLevel >= 96) {
         systemState.manualActuators.riverPump = false;
         triggerIncomingSms(
@@ -1093,7 +1149,6 @@ async function createPlantTechMuseum() {
     if (systemState.sensors.temp > systemState.thresholds.temp + 0.3) autoRelayState.fan = true;
     else if (systemState.sensors.temp < systemState.thresholds.temp - 0.8) autoRelayState.fan = false;
 
-    // Two-point hysteresis ultrasonic level control for River Intake Pump (<20% ON, >90% OFF)
     const refillTrigger = systemState.thresholds.tankMin;
     const cutoffTarget = systemState.thresholds.tankMax;
     if (systemState.tankLevel < refillTrigger) {
@@ -1102,7 +1157,6 @@ async function createPlantTechMuseum() {
       autoRelayState.riverPump = false;
     }
 
-    // Dry-run protection for internal irrigation pump when tank is critically low
     if (systemState.tankLevel < 15) {
       autoRelayState.pump = false;
     } else if (systemState.sensors.moisture < systemState.thresholds.moisture - 2) {
@@ -1175,7 +1229,7 @@ async function createPlantTechMuseum() {
     playClickSound(isManual ? 540 : 760);
 
     if (isManual) {
-      ctrlHintEl.innerHTML = `<strong>MANUAL MODE:</strong> Test <strong>RIVER INTAKE PUMP</strong>, <strong>WATER PUMP</strong>, <strong>FAN</strong>, or <strong>FOGGER</strong>`;
+      ctrlHintEl.innerHTML = `<strong>MANUAL MODE:</strong> Tap the buttons above to test <strong>LIGHTS</strong>, <strong>FAN</strong>, <strong>PUMP</strong>, <strong>FOGGER</strong>, or <strong>RIVER</strong>`;
     } else {
       ctrlHintEl.innerHTML = `<strong>AUTO MODE:</strong> Ultrasonic sensor triggers River Pump at &lt;${systemState.thresholds.tankMin}% &amp; stops at &gt;${systemState.thresholds.tankMax}%`;
     }
@@ -2971,7 +3025,6 @@ async function createPlantTechMuseum() {
   riverPumpLed.position.set(riverPumpX, riverPumpGroundY + 0.42, riverPumpZ);
   riverIntakeGroup.add(riverPumpLed);
 
-  // Suction Intake Pipe plunging into the Mountain River
   const hdpePipeMat = new THREE.MeshStandardMaterial({
     color: 0x0f172a,
     emissive: 0x000000,
@@ -2995,7 +3048,6 @@ async function createPlantTechMuseum() {
   strainerBasket.position.set(riverPumpX, -0.44, RIVER_Z + 0.65);
   riverIntakeGroup.add(strainerBasket);
 
-  // Uphill HDPE Delivery Pipeline from River Pump -> Rear Greenhouse Tank
   const supplyCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(riverPumpX, riverPumpGroundY + 0.38, riverPumpZ + 0.2),
     new THREE.Vector3(riverPumpX, 0.1, -7.8),
@@ -3008,7 +3060,6 @@ async function createPlantTechMuseum() {
   supplyPipeMesh.castShadow = true;
   riverIntakeGroup.add(supplyPipeMesh);
 
-  // Animated water pulses flowing inside the supply pipeline when River Pump runs
   const riverFlowPulses = [];
   for (let p = 0; p < 10; p++) {
     const pulse = new THREE.Mesh(
@@ -3595,7 +3646,6 @@ async function createPlantTechMuseum() {
     0.52
   );
 
-  // Sensor lines: Eave DHT22/LDR, Soil Probes & Ultrasonic Tank Level Sensor
   addSignalPath(
     [new THREE.Vector3(-0.94, 1.56, -0.32), new THREE.Vector3(-0.94, 1.56, L / 2 - 0.06), ctrlHubPt],
     0x38bdf8,
@@ -3615,7 +3665,6 @@ async function createPlantTechMuseum() {
     0.8
   );
 
-  // Actuator lines: Fan, Irrigation Pump, Fogger, Grow Lights & River Intake Pump
   addSignalPath(
     [ctrlHubPt, new THREE.Vector3(-0.94, 1.44, L / 2 - 0.06), new THREE.Vector3(-0.94, 1.44, -L / 2 + 0.08), new THREE.Vector3(0, 1.44, -L / 2 + 0.08)],
     0x34d399,
@@ -3695,10 +3744,17 @@ async function createPlantTechMuseum() {
   });
 
   // =========================================================
-  // Floating 3D Hotspot Pins Projection & Toggle
+  // Floating 3D Hotspot Pins Projection & Toggle (Including Control Box)
   // =========================================================
   let show3dPins = true;
   const pinTrackers = [
+    {
+      el: pinControlBox,
+      pos3d: new THREE.Vector3(-0.67, 1.46, L / 2 + 0.05),
+      onClick: () => {
+        openControlPanel(true);
+      }
+    },
     {
       el: pinSolar,
       pos3d: new THREE.Vector3(W / 2 + 0.72, 1.15, 0.85),
@@ -4006,11 +4062,10 @@ async function createPlantTechMuseum() {
     triggerIncomingSms("SYSTEM RESTORED: Battery bank at 88% (13.4V) & Reservoir balanced at 88%.");
   });
 
-  // Real-time closed-loop physics step (including Ultrasonic Tank Level & River Intake Pump)
+  // Real-time closed-loop physics step
   function stepClosedLoopPhysics() {
     const active = getActiveActuators();
 
-    // Detect River Pump state transitions for real-time GSM SMS notifications
     if (active.riverPump && !prevRiverPumpState) {
       triggerIncomingSms(
         `ULTRASONIC ALERT: Reservoir at ${Math.round(systemState.tankLevel)}% (<${systemState.thresholds.tankMin}%). River Intake Pump ON — drawing water from mountain stream.`
@@ -4043,7 +4098,6 @@ async function createPlantTechMuseum() {
       Math.min(92, +(systemState.sensors.moisture + soilDrift).toFixed(1))
     );
 
-    // Tank water balance: River Intake Pump fills (+4.2%/s), Irrigation & Fogger consume (-0.75%/s)
     let tankDelta = 0;
     if (active.riverPump) tankDelta += 4.2;
     if (active.pump) tankDelta -= 0.75;
@@ -4236,7 +4290,6 @@ async function createPlantTechMuseum() {
     setSidebarOpen(false);
     if (window.innerWidth <= 820) togglePhoneDrawer(false);
     ctrlDrawer.classList.add("is-open");
-    controlPanelBtn.textContent = "Hide Panel";
     syncAllInterfaces();
 
     if (focusCamera) {
@@ -4252,14 +4305,7 @@ async function createPlantTechMuseum() {
   function closeControlPanel() {
     ctrlPanelOpen = false;
     ctrlDrawer.classList.remove("is-open");
-    controlPanelBtn.textContent = "Control Panel";
   }
-
-  controlPanelBtn.addEventListener("click", () => {
-    playClickSound(640);
-    if (ctrlPanelOpen) closeControlPanel();
-    else openControlPanel(true);
-  });
 
   closeCtrlBtn.addEventListener("click", closeControlPanel);
 
@@ -4509,7 +4555,6 @@ async function createPlantTechMuseum() {
     updateCameraFromOrbit();
     update3dPinsPosition();
 
-    // Animate mountain river flow ripples
     riverTex.offset.x -= 0.0028;
 
     const targetDoorAngle = doorOpen ? Math.PI * 0.56 : 0;
@@ -4532,7 +4577,11 @@ async function createPlantTechMuseum() {
     for (let i = 0; i < bladeMeta.length; i += 2) {
       const b = bladeMeta[i];
       dummy.position.set(b.x, b.y, b.z);
-      dummy.rotation.set(Math.sin(tSec * 1.9 + b.phase) * 0.12, b.rotY, Math.cos(tSec * 1.6 + b.phase) * 0.08);
+      dummy.rotation.set(
+        Math.sin(tSec * 2.1 + b.phase) * 0.14,
+        b.rotY,
+        Math.cos(tSec * 1.7 + b.phase) * 0.08
+      );
       dummy.scale.set(1, b.scaleY, 1);
       dummy.updateMatrix();
       grassInstanced.setMatrixAt(i, dummy.matrix);
@@ -4544,213 +4593,231 @@ async function createPlantTechMuseum() {
     Object.keys(relayLedMaterials).forEach((k) => {
       relayLedMaterials[k].color.setHex(active[k] ? 0x22c55e : 0x334155);
     });
-    gsmLedMat.color.setHex(Math.sin(tSec * 4) > 0 ? 0x22c55e : 0x064e3b);
+    gsmLedMat.color.setHex(Math.sin(tSec * 4.5) > 0 ? 0x22c55e : 0x14532d);
 
-    // Reservoir Water Level & Ultrasonic Sonar Ping Ring
-    const tankRatio = Math.max(0.06, systemState.tankLevel / 100);
-    tankWaterMesh.scale.y = tankRatio;
-    tankWaterMesh.position.y = 0.05 + tankRatio * 0.37;
+    const waterRatio = Math.max(0.08, Math.min(1.0, systemState.tankLevel / 100));
+    tankWaterMesh.scale.y = waterRatio;
+    tankWaterMesh.position.y = 0.06 + (0.74 * waterRatio) * 0.5;
+    tankWaterMesh.material.color.setHex(systemState.tankLevel < 22 ? 0xf59e0b : 0x0ea5e9);
 
-    const pingCycle = (tSec * 1.3) % 1;
-    sonarPingRing.position.y = 0.92 - pingCycle * (0.82 * (1 - tankRatio * 0.85));
-    sonarPingRing.scale.setScalar(0.5 + pingCycle * 1.35);
-    sonarPingRing.material.opacity = (1 - pingCycle) * (active.riverPump ? 0.85 : 0.35);
+    const sonarPulse = (tSec * 1.3) % 1;
+    sonarPingRing.position.y = 0.92 - sonarPulse * (0.84 * (1 - waterRatio * 0.85));
+    sonarPingRing.scale.setScalar(0.6 + sonarPulse * 1.3);
+    sonarPingRing.material.opacity = (1 - sonarPulse) * 0.65;
 
-    // Mountain River Intake Pump & Uphill Pipeline Flow Pulses
-    riverPumpLedMat.color.setHex(active.riverPump ? 0x22c55e : 0x334155);
-    riverPumpMotorMat.emissive.setHex(active.riverPump ? 0x0284c7 : 0x000000);
-    riverPumpMotorMat.emissiveIntensity = active.riverPump ? 0.35 + Math.sin(tSec * 12) * 0.12 : 0;
+    if (active.riverPump) {
+      riverPumpLedMat.color.setHex(0x38bdf8);
+      hdpePipeMat.emissive.setHex(0x0284c7);
+      hdpePipeMat.emissiveIntensity = 0.35 + Math.sin(tSec * 7) * 0.15;
+      riverFlowPulses.forEach((pulse) => {
+        const u = (tSec * 0.42 + pulse.userData.phase) % 1;
+        supplyCurve.getPointAt(u, pulse.position);
+        pulse.material.opacity = 0.92;
+      });
+    } else {
+      riverPumpLedMat.color.setHex(0x334155);
+      hdpePipeMat.emissive.setHex(0x000000);
+      hdpePipeMat.emissiveIntensity = 0;
+      riverFlowPulses.forEach((pulse) => {
+        pulse.material.opacity = 0;
+      });
+    }
 
-    riverFlowPulses.forEach((pulse) => {
-      if (active.riverPump) {
-        const u = (pulse.userData.phase + tSec * 0.55) % 1;
-        const pt = supplyCurve.getPointAt(u);
-        pulse.position.copy(pt);
-        pulse.material.opacity = 0.88;
-      } else {
-        pulse.material.opacity = 0.0;
-      }
-    });
+    const moistureNorm = Math.max(0, Math.min(1, (systemState.sensors.moisture - 20) / 55));
+    soilMat.color.lerpColors(drySoilColor, wetSoilColor, moistureNorm);
 
     if (isXrayMode) {
-      xrayPulses.forEach((xp) => {
-        const isFlowing = xp.actuatorKey === null || Boolean(active[xp.actuatorKey]);
-        xp.tubeMat.opacity = isFlowing ? 0.72 : 0.14;
-        xp.pulseDot.visible = isFlowing;
-        if (isFlowing) {
-          const u = (xp.offset + tSec * xp.speed) % 1;
-          const pt = xp.curve.getPointAt(u);
-          xp.pulseDot.position.copy(pt);
+      xrayPulses.forEach((item) => {
+        const isPathActive = item.actuatorKey === null || Boolean(active[item.actuatorKey]);
+        item.tubeMat.opacity = isPathActive ? 0.82 : 0.18;
+        item.pulseDot.visible = isPathActive;
+        if (isPathActive) {
+          const u = (tSec * item.speed + item.offset) % 1;
+          item.curve.getPointAt(u, item.pulseDot.position);
         }
       });
     }
 
-    const moistureRatio = Math.max(0, Math.min(1, (systemState.sensors.moisture - 20) / 55));
-    soilMat.color.lerpColors(drySoilColor, wetSoilColor, moistureRatio);
-
-    const targetFanSpeed = active.fan ? 0.36 : 0.025;
+    const targetFanSpeed = active.fan ? 0.34 : 0.015;
     fanCurrentSpeed += (targetFanSpeed - fanCurrentSpeed) * 0.08;
     fanRotor.rotation.z += fanCurrentSpeed;
 
     airflowStreaks.forEach((streak) => {
-      if (active.fan) {
-        const prog = (streak.userData.phase + tSec * 0.85) % 1;
-        const zPos = 1.65 - prog * 3.85;
-        const pull = Math.max(0, 1 - (zPos + 2.0) / 3.6);
-        streak.position.set(
-          streak.userData.laneX * (1 - pull * 0.78),
-          streak.userData.laneY + (fanCenterY - streak.userData.laneY) * pull * 0.78,
-          zPos
-        );
-        streak.material.opacity = Math.sin(prog * Math.PI) * 0.52;
-      } else {
-        streak.material.opacity = 0.0;
+      if (!active.fan) {
+        streak.material.opacity = 0;
+        return;
       }
+      const p = (tSec * 0.85 + streak.userData.phase) % 1;
+      const zPos = 1.4 - p * 3.55;
+      const pull = Math.max(0, (0.2 - zPos) / 2.2);
+      streak.position.set(
+        streak.userData.laneX * (1 - pull * 0.82),
+        streak.userData.laneY + (fanCenterY - streak.userData.laneY) * pull * 0.82,
+        zPos
+      );
+      streak.material.opacity = Math.sin(p * Math.PI) * 0.45;
     });
 
-    const targetGrowIntensity = active.lights ? 1.35 : 0.12;
-    bulbMat.emissiveIntensity += (targetGrowIntensity - bulbMat.emissiveIntensity) * 0.12;
-    interiorGrowLight.intensity = active.lights ? 2.4 : 0.35;
-    lightBeamMat.opacity += ((active.lights ? 0.14 : 0.0) - lightBeamMat.opacity) * 0.1;
+    const targetLightIntensity = active.lights ? 3.4 : 0.35;
+    interiorGrowLight.intensity += (targetLightIntensity - interiorGrowLight.intensity) * 0.1;
+    bulbMat.emissiveIntensity = active.lights ? 1.55 : 0.15;
+    growLightBeams.forEach((cone) => {
+      cone.material.opacity = active.lights ? 0.13 + Math.sin(tSec * 3) * 0.015 : 0.0;
+    });
 
-    hoseMat.emissive.setHex(active.pump ? 0x0284c7 : 0x000000);
-    hoseMat.emissiveIntensity = active.pump ? 0.35 : 0;
-
-    sprinklerDroplets.forEach((drop) => {
-      if (active.pump) {
-        const d = drop.userData;
-        const prog = (d.phase + tSec * 1.45) % 1;
-        const radius = prog * 0.24;
-        const arcY = Math.sin(prog * Math.PI) * 0.09 - prog * prog * 0.06;
-        drop.position.set(d.originX + d.dirX * radius, d.originY + arcY, d.originZ + d.dirZ * radius);
-        drop.material.opacity = (1 - prog) * 0.88;
-      } else {
+    if (active.pump) {
+      hoseMat.emissive.setHex(0x0284c7);
+      hoseMat.emissiveIntensity = 0.25 + Math.sin(tSec * 6) * 0.1;
+      sprinklerDroplets.forEach((drop) => {
+        const p = (tSec * 1.45 + drop.userData.phase) % 1;
+        const radius = p * 0.34;
+        const arcY = Math.sin(p * Math.PI) * 0.11 - p * p * 0.12;
+        drop.position.set(
+          drop.userData.originX + drop.userData.dirX * radius,
+          drop.userData.originY + arcY,
+          drop.userData.originZ + drop.userData.dirZ * radius
+        );
+        drop.material.opacity = (1 - p) * 0.88;
+      });
+    } else {
+      hoseMat.emissive.setHex(0x000000);
+      hoseMat.emissiveIntensity = 0;
+      sprinklerDroplets.forEach((drop) => {
         drop.material.opacity = 0;
-      }
-    });
+      });
+    }
 
-    mistChamberMat.emissiveIntensity = active.humidifier ? 0.45 : 0.05;
-    piezoMat.emissiveIntensity = active.humidifier ? 0.85 : 0.05;
-
-    fogParticles.forEach((puff) => {
-      if (active.humidifier) {
-        const d = puff.userData;
-        const prog = (d.phase + tSec * 0.38) % 1;
-        const spread = prog * 0.95;
+    if (active.humidifier) {
+      mistChamberMat.emissiveIntensity = 0.55 + Math.sin(tSec * 7) * 0.15;
+      piezoMat.emissiveIntensity = 0.85;
+      fogParticles.forEach((puff) => {
+        const p = (tSec * 0.38 + puff.userData.phase) % 1;
+        const s = puff.userData.stream;
         puff.position.set(
-          -0.04 + d.stream * (0.11 + spread * 0.65) + d.driftX * prog,
-          1.05 + Math.sin(prog * Math.PI * 0.8) * 0.26 + d.driftY * prog,
-          0.06 + spread * 0.72
+          -0.04 + s * (0.12 + p * 0.35) + puff.userData.driftX * p,
+          1.06 + p * 0.32 + puff.userData.driftY * p,
+          0.06 + p * 1.15
         );
-        const s = 0.6 + prog * 2.4;
-        puff.scale.set(s, s * 0.82, s);
-        puff.material.opacity = Math.sin(prog * Math.PI) * 0.42;
-      } else {
+        puff.scale.setScalar(0.55 + p * 2.2);
+        puff.material.opacity = Math.sin(p * Math.PI) * 0.36;
+      });
+    } else {
+      mistChamberMat.emissiveIntensity = 0.08;
+      piezoMat.emissiveIntensity = 0.1;
+      fogParticles.forEach((puff) => {
         puff.material.opacity = 0;
-      }
-    });
+      });
+    }
 
-    cropClusters.forEach((plant, idx) => {
-      const m = plant.userData.baseMaturity || 1.0;
-      const sway = (active.fan ? 0.055 : 0.014) * Math.sin(tSec * (active.fan ? 5.2 : 1.7) + idx * 0.65);
-      plant.rotation.z = sway;
-      plant.rotation.x = sway * 0.5;
-      const pulse = 1 + (active.lights ? 0.025 : 0.008) * Math.sin(tSec * 2.1 + idx);
-      plant.scale.setScalar(m * pulse);
+    cropClusters.forEach((cluster, idx) => {
+      const baseScale = cluster.userData.baseMaturity || 1.0;
+      const sway = Math.sin(tSec * 1.8 + idx * 0.7) * (active.fan ? 0.045 : 0.012);
+      cluster.rotation.z = sway;
+      cluster.scale.setScalar(baseScale * (1 + Math.sin(tSec * 1.4 + idx) * 0.012));
     });
 
     renderer.render(scene, camera);
   }
 
-  function resetCameraView() {
-    isInteriorView = false;
-    interiorViewBtn.textContent = "Enter Interior";
-    desiredLookTarget.copy(defaultLookTarget);
-    Object.assign(targetOrbit, defaultOrbit);
-    hotspotCard.classList.remove("is-visible");
-  }
-
   function resetAllStates() {
-    playClickSound(640);
     stopLiveDemo();
-    specsModal.classList.remove("is-open");
-    specsBtn.classList.remove("is-active");
     setXrayMode(false);
     setSolarBoxState(false);
     setPcbBoxState(false);
+    setInteriorMode(false);
     setDoorState(false);
-    setAutoGrowState(false);
-    systemState.lowBatteryFault = false;
-    systemState.tankLevel = 86;
-    systemState.power.batSoc = 88;
-    systemState.power.batVolts = 13.4;
-    systemState.manualActuators = { lights: false, fan: false, pump: false, humidifier: false, riverPump: false };
-    autoRelayState.riverPump = false;
-    prevRiverPumpState = false;
-    systemState.lcdPage = 0;
-    selectCropSpecies("lettuce", false);
-    updateGrowthStage(24);
-    applyEnvironmentPreset("default", false);
     closeControlPanel();
     togglePhoneDrawer(false);
-    resetCameraView();
+    hotspotCard.classList.remove("is-visible");
+    specsModal.classList.remove("is-open");
+    specsBtn.classList.remove("is-active");
     setSidebarOpen(true);
+
+    systemState.lowBatteryFault = false;
+    systemState.power.batSoc = 88;
+    systemState.power.batVolts = 13.4;
+    systemState.tankLevel = 86;
+    autoRelayState.riverPump = false;
+    systemState.manualActuators = {
+      lights: false,
+      fan: false,
+      pump: false,
+      humidifier: false,
+      riverPump: false
+    };
+
+    systemState.harvestCount = 0;
+    harvestCountEl.textContent = "0";
+    setAutoGrowState(false);
+    updateGrowthStage(24);
+    selectCropSpecies("lettuce", false);
+
+    systemState.lcdPage = 0;
+    systemState.appScreen = "launcher";
+    applyEnvironmentPreset("default", false);
+    desiredLookTarget.copy(defaultLookTarget);
+    Object.assign(targetOrbit, defaultOrbit);
+    syncAllInterfaces();
   }
-
-  resetBtn.addEventListener("click", () => {
-    playClickSound(620);
-    resetCameraView();
-  });
-
-  resetAllBtn.addEventListener("click", resetAllStates);
 
   function open() {
     if (isOpen) return;
     isOpen = true;
     backdrop.classList.add("is-open");
     document.body.style.overflow = "hidden";
-    applyEnvironmentPreset(systemState.envPreset, false);
-    setSidebarOpen(window.innerWidth > 820);
-    setTimeout(() => {
+    window.addEventListener("resize", resizeViewport);
+    window.addEventListener("keydown", handleKeyDown);
+
+    requestAnimationFrame(() => {
       windowEl.classList.add("is-visible");
       resizeViewport();
-      renderLoop();
-    }, 10);
+      updateGrowthStage(24);
+      selectCropSpecies("lettuce", false);
+      applyEnvironmentPreset("default", false);
+      setSidebarOpen(true);
+      togglePhoneDrawer(false);
+      lastClockTick = performance.now();
+      renderLoop(lastClockTick);
+    });
   }
 
   function close() {
     if (!isOpen) return;
-    stopLiveDemo();
     isOpen = false;
+    stopLiveDemo();
     windowEl.classList.remove("is-visible");
-    setTimeout(() => {
-      backdrop.classList.remove("is-open");
-      document.body.style.overflow = "";
-    }, 240);
+    backdrop.classList.remove("is-open");
+    document.body.style.overflow = "";
+    window.removeEventListener("resize", resizeViewport);
+    window.removeEventListener("keydown", handleKeyDown);
     if (animFrameId) {
       cancelAnimationFrame(animFrameId);
       animFrameId = null;
     }
   }
 
+  function handleKeyDown(e) {
+    if (e.key === "Escape") close();
+  }
+
+  resetBtn.addEventListener("click", () => {
+    playClickSound(600);
+    stopLiveDemo();
+    isInteriorView = false;
+    interiorViewBtn.textContent = "Enter Interior";
+    desiredLookTarget.copy(defaultLookTarget);
+    Object.assign(targetOrbit, defaultOrbit);
+  });
+
+  resetAllBtn.addEventListener("click", () => {
+    playClickSound(540);
+    resetAllStates();
+  });
+
   closeBtn.addEventListener("click", close);
+
   backdrop.addEventListener("click", (e) => {
     if (e.target === backdrop) close();
-  });
-
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && isOpen) {
-      if (specsModal.classList.contains("is-open")) {
-        specsModal.classList.remove("is-open");
-        specsBtn.classList.remove("is-active");
-      } else {
-        close();
-      }
-    }
-  });
-
-  window.addEventListener("resize", () => {
-    if (isOpen) resizeViewport();
   });
 
   return { open, close };
