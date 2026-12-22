@@ -148,6 +148,101 @@ async function createPlantTechMuseum() {
         color: #38bdf8;
         font-variant-numeric: tabular-nums;
       }
+      
+      /* Expanded Companion App Tabs & Rich Telemetry Cards */
+      .pt-app-tabbar {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 2px;
+        padding: 4px 5px;
+        background: #0f172a;
+        border-top: 1px solid rgba(148, 163, 184, 0.25);
+        margin-top: auto;
+      }
+      .pt-app-tab {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        padding: 4px 2px;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: #94a3b8;
+        font-size: 0.52rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      .pt-app-tab.is-active {
+        background: rgba(16, 185, 129, 0.22);
+        color: #34d399;
+      }
+      .pt-app-tab-icon {
+        font-size: 0.78rem;
+        line-height: 1;
+      }
+      .pt-app-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 6px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .pt-app-kpi-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+      }
+      .pt-app-kpi-card {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 4px 6px;
+        color: #0f172a;
+      }
+      .pt-app-kpi-label {
+        font-size: 0.5rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        color: #64748b;
+        text-transform: uppercase;
+      }
+      .pt-app-kpi-val {
+        font-size: 0.78rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      .pt-app-relay-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px;
+      }
+      .pt-app-relay-chip {
+        font-size: 0.52rem;
+        font-weight: 800;
+        padding: 2px 5px;
+        border-radius: 999px;
+        background: #e2e8f0;
+        color: #475569;
+      }
+      .pt-app-relay-chip.is-on {
+        background: #dcfce7;
+        color: #15803d;
+        border: 1px solid #86efac;
+      }
+      .pt-app-relay-chip.is-river.is-on {
+        background: #e0f2fe;
+        color: #0369a1;
+        border: 1px solid #7dd3fc;
+      }
+      .pt-ctrl-drawer.is-demo-docked {
+        z-index: 23;
+        box-shadow: 0 18px 44px rgba(16, 185, 129, 0.28), 0 0 0 1px rgba(52, 211, 153, 0.45);
+      }
+
       /* Horizontal Row of Tactile Pushbuttons with Labels Underneath */
       .pt-tactile-row {
         display: grid;
@@ -748,25 +843,159 @@ async function createPlantTechMuseum() {
   });
 
   // =========================================================
-  // Synthesized Web Audio Engine (Muted by Default, Zero Assets)
+  // Procedural Web Audio Soundscape Engine (Environment + Every Component)
   // =========================================================
   let soundEnabled = false;
   let audioCtx = null;
+  let soundEngine = null;
+  let lastSonarPingStep = -1;
+  let lastCricketTime = 0;
+  let prevRelaySnapshot = {
+    lights: false,
+    fan: false,
+    pump: false,
+    humidifier: false,
+    riverPump: false
+  };
+
+  function createLoopingNoiseBuffer(ctx, durationSec = 3.0, color = "pink") {
+    const sampleRate = ctx.sampleRate;
+    const length = Math.floor(sampleRate * durationSec);
+    const buffer = ctx.createBuffer(1, length, sampleRate);
+    const data = buffer.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    let lastBrown = 0;
+
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      if (color === "white") {
+        data[i] = white * 0.45;
+      } else if (color === "brown") {
+        lastBrown = (lastBrown + 0.02 * white) / 1.02;
+        data[i] = lastBrown * 2.6;
+      } else {
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
+        b6 = white * 0.115926;
+      }
+    }
+    return buffer;
+  }
+
+  function initSoundEngine() {
+    if (soundEngine) return;
+    const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextCtor) return;
+    if (!audioCtx) audioCtx = new AudioContextCtor();
+
+    const masterGain = audioCtx.createGain();
+    masterGain.gain.value = soundEnabled ? 0.85 : 0.0;
+    masterGain.connect(audioCtx.destination);
+
+    const pinkNoise = createLoopingNoiseBuffer(audioCtx, 4.0, "pink");
+    const brownNoise = createLoopingNoiseBuffer(audioCtx, 4.0, "brown");
+    const whiteNoise = createLoopingNoiseBuffer(audioCtx, 3.0, "white");
+
+    const makeNoiseLoop = (buffer, filterType, freq, q = 1.0) => {
+      const src = audioCtx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = filterType;
+      filter.frequency.value = freq;
+      filter.Q.value = q;
+      const gain = audioCtx.createGain();
+      gain.gain.value = 0.0;
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+      src.start();
+      return { src, filter, gain };
+    };
+
+    const makeToneLoop = (type, freq, filterFreq = 400) => {
+      const osc = audioCtx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = freq;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = filterFreq;
+      const gain = audioCtx.createGain();
+      gain.gain.value = 0.0;
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+      osc.start();
+      return { osc, filter, gain };
+    };
+
+    // Environment Loops
+    const windNoise = makeNoiseLoop(pinkNoise, "bandpass", 340, 0.8);
+    const riverNoise = makeNoiseLoop(brownNoise, "bandpass", 520, 0.65);
+    const riverSparkle = makeNoiseLoop(pinkNoise, "highpass", 1800, 0.7);
+
+    // Component Loops
+    const fanAir = makeNoiseLoop(pinkNoise, "bandpass", 440, 1.1);
+    const fanMotor = makeToneLoop("sawtooth", 76, 220);
+
+    const sprinklerSpray = makeNoiseLoop(whiteNoise, "bandpass", 2600, 0.9);
+    const irrigationPumpHum = makeToneLoop("triangle", 118, 280);
+
+    const foggerMist = makeNoiseLoop(whiteNoise, "highpass", 4200, 1.4);
+    const foggerPiezo = makeToneLoop("sine", 2150, 3000);
+
+    const riverPumpRumble = makeToneLoop("sawtooth", 62, 165);
+    const riverPipeFlow = makeNoiseLoop(brownNoise, "lowpass", 380, 1.2);
+
+    const inverterHum = makeToneLoop("sine", 120, 240);
+
+    soundEngine = {
+      masterGain,
+      windNoise,
+      riverNoise,
+      riverSparkle,
+      fanAir,
+      fanMotor,
+      sprinklerSpray,
+      irrigationPumpHum,
+      foggerMist,
+      foggerPiezo,
+      riverPumpRumble,
+      riverPipeFlow,
+      inverterHum
+    };
+  }
 
   function ensureAudioContext() {
-    if (!audioCtx) {
-      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
-      if (AudioContextCtor) audioCtx = new AudioContextCtor();
-    }
+    initSoundEngine();
     if (audioCtx && audioCtx.state === "suspended") {
       audioCtx.resume();
+    }
+  }
+
+  function setSoundEnabled(enabled) {
+    soundEnabled = Boolean(enabled);
+    soundBtn.textContent = soundEnabled ? "Sound: On" : "Sound: Off";
+    soundBtn.classList.toggle("is-active", soundEnabled);
+    if (soundEnabled) {
+      ensureAudioContext();
+      if (soundEngine && audioCtx) {
+        soundEngine.masterGain.gain.setTargetAtTime(0.85, audioCtx.currentTime, 0.08);
+      }
+    } else if (soundEngine && audioCtx) {
+      soundEngine.masterGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.06);
     }
   }
 
   function playClickSound(freq = 680) {
     if (!soundEnabled) return;
     ensureAudioContext();
-    if (!audioCtx) return;
+    if (!audioCtx || !soundEngine) return;
     const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
@@ -776,15 +1005,75 @@ async function createPlantTechMuseum() {
     gain.gain.setValueAtTime(0.08, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
+    gain.connect(soundEngine.masterGain);
     osc.start(now);
     osc.stop(now + 0.055);
+  }
+
+  function playRelayClick(turningOn = true) {
+    if (!soundEnabled) return;
+    ensureAudioContext();
+    if (!audioCtx || !soundEngine) return;
+    const now = audioCtx.currentTime;
+    // Crisp electromagnetic relay snap (two rapid transient clicks)
+    [0, 0.018].forEach((offset, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "square";
+      const baseF = turningOn ? (idx === 0 ? 1150 : 1680) : (idx === 0 ? 980 : 720);
+      osc.frequency.setValueAtTime(baseF, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(140, now + offset + 0.016);
+      gain.gain.setValueAtTime(0.095, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.018);
+      osc.connect(gain);
+      gain.connect(soundEngine.masterGain);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.02);
+    });
+  }
+
+  function playSonarPing() {
+    if (!soundEnabled) return;
+    ensureAudioContext();
+    if (!audioCtx || !soundEngine) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1950, now);
+    osc.frequency.exponentialRampToValueAtTime(1480, now + 0.06);
+    gain.gain.setValueAtTime(0.018, now);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.065);
+    osc.connect(gain);
+    gain.connect(soundEngine.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.07);
+  }
+
+  function playNightCricket() {
+    if (!soundEnabled) return;
+    ensureAudioContext();
+    if (!audioCtx || !soundEngine) return;
+    const now = audioCtx.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const t0 = now + i * 0.055;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(4250 + (i % 2) * 140, t0);
+      gain.gain.setValueAtTime(0.014, t0);
+      gain.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.04);
+      osc.connect(gain);
+      gain.connect(soundEngine.masterGain);
+      osc.start(t0);
+      osc.stop(t0 + 0.045);
+    }
   }
 
   function playSmsChime() {
     if (!soundEnabled) return;
     ensureAudioContext();
-    if (!audioCtx) return;
+    if (!audioCtx || !soundEngine) return;
     const now = audioCtx.currentTime;
     [880, 1174.66].forEach((noteFreq, idx) => {
       const osc = audioCtx.createOscillator();
@@ -795,16 +1084,67 @@ async function createPlantTechMuseum() {
       gain.gain.setValueAtTime(0.07, t0);
       gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(soundEngine.masterGain);
       osc.start(t0);
       osc.stop(t0 + 0.25);
     });
   }
 
+  function updateSoundscape(tSec, active, fanSpeed, camDistToRiver, solarBoxIsOpen, isNight) {
+    if (!soundEnabled || !audioCtx || !soundEngine) return;
+    const now = audioCtx.currentTime;
+
+    // Trigger relay click whenever any actuator changes state
+    Object.keys(prevRelaySnapshot).forEach((k) => {
+      const cur = Boolean(active[k]);
+      if (cur !== prevRelaySnapshot[k]) {
+        playRelayClick(cur);
+        prevRelaySnapshot[k] = cur;
+      }
+    });
+
+    // 1. Environment: Highland breeze & rustling grass
+    const gust = 0.5 + 0.5 * Math.sin(tSec * 0.55) * Math.cos(tSec * 0.23);
+    const windBase = systemState.envPreset === "hot" ? 0.036 : isNight ? 0.022 : 0.028;
+    soundEngine.windNoise.gain.gain.setTargetAtTime(windBase + gust * 0.024, now, 0.15);
+    soundEngine.windNoise.filter.frequency.setTargetAtTime(280 + gust * 190, now, 0.15);
+
+    // 2. Environment: Mountain river stream (louder when camera moves near rear river)
+    const riverProximity = Math.max(0.22, Math.min(1.0, 1.35 - camDistToRiver / 16.0));
+    soundEngine.riverNoise.gain.gain.setTargetAtTime(0.045 * riverProximity, now, 0.15);
+    soundEngine.riverSparkle.gain.gain.setTargetAtTime(0.02 * riverProximity, now, 0.15);
+
+    // 3. Nighttime crickets
+    if (isNight && tSec - lastCricketTime > 2.6) {
+      lastCricketTime = tSec;
+      playNightCricket();
+    }
+
+    // 4. Exhaust Fan (scales smoothly with rotor speed)
+    const fanNorm = Math.max(0, Math.min(1, (fanSpeed - 0.015) / 0.32));
+    soundEngine.fanAir.gain.gain.setTargetAtTime(fanNorm * 0.085, now, 0.1);
+    soundEngine.fanAir.filter.frequency.setTargetAtTime(320 + fanNorm * 280, now, 0.1);
+    soundEngine.fanMotor.gain.gain.setTargetAtTime(fanNorm * 0.038, now, 0.1);
+    soundEngine.fanMotor.osc.frequency.setTargetAtTime(52 + fanNorm * 34, now, 0.1);
+
+    // 5. Irrigation Water Pump & 12 Sprinklers
+    soundEngine.sprinklerSpray.gain.gain.setTargetAtTime(active.pump ? 0.055 : 0.0, now, 0.08);
+    soundEngine.irrigationPumpHum.gain.gain.setTargetAtTime(active.pump ? 0.035 : 0.0, now, 0.08);
+
+    // 6. Ultrasonic Fogger Mist & Piezo Transducer
+    soundEngine.foggerMist.gain.gain.setTargetAtTime(active.humidifier ? 0.048 : 0.0, now, 0.08);
+    soundEngine.foggerPiezo.gain.gain.setTargetAtTime(active.humidifier ? 0.012 : 0.0, now, 0.08);
+
+    // 7. Mountain River Intake Pump & Uphill Pipeline
+    soundEngine.riverPumpRumble.gain.gain.setTargetAtTime(active.riverPump ? 0.052 : 0.0, now, 0.1);
+    soundEngine.riverPipeFlow.gain.gain.setTargetAtTime(active.riverPump ? 0.065 : 0.0, now, 0.1);
+
+    // 8. Solar Power Cabinet Inverter Hum (audible when solar box is open)
+    soundEngine.inverterHum.gain.gain.setTargetAtTime(solarBoxIsOpen ? 0.022 : 0.004, now, 0.12);
+  }
+
   soundBtn.addEventListener("click", () => {
-    soundEnabled = !soundEnabled;
-    soundBtn.textContent = soundEnabled ? "Sound: On" : "Sound: Off";
-    soundBtn.classList.toggle("is-active", soundEnabled);
+    setSoundEnabled(!soundEnabled);
     if (soundEnabled) playClickSound(820);
   });
 
@@ -1077,6 +1417,8 @@ async function createPlantTechMuseum() {
       temp: [30.2, 30.5, 30.8, 31.1, 30.9, 30.6, 30.4, 30.2, 30.5, 30.8, 30.7, 30.5],
       moisture: [52, 51, 50, 49, 48, 51, 54, 56, 55, 53, 51, 49],
       humidity: [68, 69, 70, 72, 74, 75, 74, 73, 72, 71, 70, 71],
+      light: [98, 99, 99, 98, 97, 98, 99, 99, 98, 99, 99, 99],
+      batSoc: [86, 86, 87, 87, 87, 88, 88, 88, 88, 88, 88, 88],
       tank: [88, 88, 87, 87, 86, 86, 86, 86, 86, 86, 86, 86]
     },
     lcdPage: 0,
@@ -1345,9 +1687,9 @@ async function createPlantTechMuseum() {
   }
 
   function renderTelemetryChartSvg() {
-    const w = 196;
-    const h = 80;
-    const pad = 8;
+    const w = 204;
+    const h = 76;
+    const pad = 7;
 
     const mapSeries = (arr, minVal, maxVal) =>
       arr
@@ -1361,22 +1703,49 @@ async function createPlantTechMuseum() {
 
     const tempPts = mapSeries(systemState.history.temp, 18, 40);
     const moistPts = mapSeries(systemState.history.moisture, 15, 90);
+    const humPts = mapSeries(systemState.history.humidity, 25, 98);
     const tankPts = mapSeries(systemState.history.tank, 0, 100);
 
     return `
-      <svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" style="background:#0f172a; border-radius:8px; border:1px solid #334155;">
-        <line x1="${pad}" y1="${h * 0.5}" x2="${w - pad}" y2="${h * 0.5}" stroke="#1e293b" stroke-dasharray="3 3" />
+      <svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" style="background:#0f172a; border-radius:8px; border:1px solid #334155; flex-shrink:0;">
+        <line x1="${pad}" y1="${h * 0.33}" x2="${w - pad}" y2="${h * 0.33}" stroke="#1e293b" stroke-dasharray="2 3" />
+        <line x1="${pad}" y1="${h * 0.66}" x2="${w - pad}" y2="${h * 0.66}" stroke="#1e293b" stroke-dasharray="2 3" />
         <polyline fill="none" stroke="#f97316" stroke-width="2" points="${tempPts}" />
         <polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${moistPts}" />
-        <polyline fill="none" stroke="#a855f7" stroke-width="1.8" points="${tankPts}" />
+        <polyline fill="none" stroke="#34d399" stroke-width="1.6" points="${humPts}" />
+        <polyline fill="none" stroke="#c084fc" stroke-width="1.8" points="${tankPts}" />
       </svg>
+    `;
+  }
+
+  function buildAppBottomTabsHtml() {
+    const tabs = [
+      { id: "monitoring", icon: "&#128202;", label: "Monitor" },
+      { id: "analytics", icon: "&#128200;", label: "Hub" },
+      { id: "control", icon: "&#9881;", label: "Limits" },
+      { id: "manual", icon: "&#127899;", label: "Manual" },
+      { id: "messages", icon: "&#128172;", label: "SMS" }
+    ];
+    return `
+      <div class="pt-app-tabbar">
+        ${tabs
+          .map(
+            (t) => `
+          <button type="button" class="pt-app-tab ${systemState.appScreen === t.id ? "is-active" : ""}" data-app-tab="${t.id}">
+            <span class="pt-app-tab-icon">${t.icon}</span>
+            <span>${t.label}</span>
+          </button>
+        `
+          )
+          .join("")}
+      </div>
     `;
   }
 
   function downloadTelemetryCsv() {
     const active = getActiveActuators();
     const rows = [
-      ["Sample", "Crop_Species", "Growth_Day", "Temp_C", "Humidity_Pct", "Soil_Moisture_Pct", "Ultrasonic_Tank_Pct", "River_Pump", "Battery_SoC_Pct"]
+      ["Sample", "Crop_Species", "Growth_Day", "Temp_C", "Humidity_Pct", "Soil_Moisture_Pct", "Light_Pct", "Ultrasonic_Tank_Pct", "River_Pump", "Battery_SoC_Pct"]
     ];
     const len = systemState.history.temp.length;
     for (let i = 0; i < len; i++) {
@@ -1387,9 +1756,10 @@ async function createPlantTechMuseum() {
         systemState.history.temp[i].toFixed(2),
         systemState.history.humidity[i].toFixed(1),
         systemState.history.moisture[i].toFixed(1),
+        Math.round(systemState.history.light[i] ?? systemState.sensors.light),
         Math.round(systemState.history.tank[i] ?? systemState.tankLevel),
         active.riverPump ? "ON" : "OFF",
-        Math.round(systemState.power.batSoc)
+        Math.round(systemState.history.batSoc[i] ?? systemState.power.batSoc)
       ]);
     }
     const csvContent = rows.map((r) => r.join(",")).join("\n");
@@ -1424,12 +1794,12 @@ async function createPlantTechMuseum() {
       appNavBtn.textContent = "Home Screen";
       appBodyEl.innerHTML = `
         <div class="pt-app-home" style="gap:6px; padding-top:6px;">
-          <img src="${LOGO_PATH}" alt="Plant Tech Emblem" class="pt-app-home-logo" style="width:100px; height:100px; border-radius:50%; object-fit:cover;" />
-          <div class="pt-app-home-sub">${cropProfiles[systemState.cropType].name} &bull; Tank ${Math.round(systemState.tankLevel)}%</div>
-          <button type="button" class="pt-app-menu-btn" data-app-goto="monitoring">Monitoring</button>
-          <button type="button" class="pt-app-menu-btn" data-app-goto="analytics">Live Telemetry Graph</button>
-          <button type="button" class="pt-app-menu-btn" data-app-goto="control">Control Panel</button>
-          <button type="button" class="pt-app-menu-btn" data-app-goto="manual">Manual</button>
+          <img src="${LOGO_PATH}" alt="Plant Tech Emblem" class="pt-app-home-logo" style="width:94px; height:94px; border-radius:50%; object-fit:cover;" />
+          <div class="pt-app-home-sub">${cropProfiles[systemState.cropType].name} &bull; Day ${systemState.growthDay} &bull; Tank ${Math.round(systemState.tankLevel)}%</div>
+          <button type="button" class="pt-app-menu-btn" data-app-goto="analytics">Live Telemetry Hub</button>
+          <button type="button" class="pt-app-menu-btn" data-app-goto="monitoring">Sensor Readouts</button>
+          <button type="button" class="pt-app-menu-btn" data-app-goto="control">Threshold Limits</button>
+          <button type="button" class="pt-app-menu-btn" data-app-goto="manual">Manual Relays &amp; SMS</button>
         </div>
       `;
       appBodyEl.querySelectorAll("[data-app-goto]").forEach((btn) => {
@@ -1442,11 +1812,12 @@ async function createPlantTechMuseum() {
       return;
     }
 
+    appNavBtn.textContent = "Menu";
+
     if (systemState.appScreen === "messages") {
       appHeaderTitleEl.textContent = "GSM Messages";
-      appNavBtn.textContent = "Home Screen";
       appBodyEl.innerHTML = `
-        <div class="pt-sms-thread">
+        <div class="pt-sms-thread" style="flex:1; overflow-y:auto;">
           ${systemState.smsHistory
             .map(
               (msg) => `
@@ -1458,77 +1829,114 @@ async function createPlantTechMuseum() {
             )
             .join("")}
         </div>
+        ${buildAppBottomTabsHtml()}
       `;
-      return;
-    }
-
-    appNavBtn.textContent = "< Back";
-
-    if (systemState.appScreen === "analytics") {
+    } else if (systemState.appScreen === "analytics") {
       const active = getActiveActuators();
-      appHeaderTitleEl.textContent = "Live Analytics";
+      const profile = cropProfiles[systemState.cropType];
+      appHeaderTitleEl.textContent = "Telemetry Hub";
       appBodyEl.innerHTML = `
         ${buildAppTelemetryStripHtml()}
-        <div style="padding:7px 10px; display:flex; flex-direction:column; gap:6px; font-size:0.66rem;">
+        <div class="pt-app-scroll">
           ${renderTelemetryChartSvg()}
-          <div style="display:flex; justify-content:space-between; font-weight:700;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:2px 6px; font-size:0.58rem; font-weight:800;">
             <span style="color:#f97316;">&#9679; Temp: ${systemState.sensors.temp.toFixed(1)}&deg;C</span>
             <span style="color:#38bdf8;">&#9679; Soil: ${Math.round(systemState.sensors.moisture)}%</span>
-            <span style="color:#c084fc;">&#9679; Tank: ${Math.round(systemState.tankLevel)}%</span>
+            <span style="color:#10b981;">&#9679; Hum: ${Math.round(systemState.sensors.humidity)}%</span>
+            <span style="color:#9333ea;">&#9679; Tank: ${Math.round(systemState.tankLevel)}%</span>
           </div>
-          <div style="background:#f1f5f9; border-radius:8px; padding:5px 8px; color:#0f172a; line-height:1.4;">
-            <div><strong>River Pump:</strong> ${active.riverPump ? "ON (Pumping Uphill)" : "OFF (Standby)"}</div>
-            <div><strong>Ultrasonic Rules:</strong> ON &lt;${systemState.thresholds.tankMin}% &bull; OFF &gt;${systemState.thresholds.tankMax}%</div>
+
+          <div class="pt-app-kpi-grid">
+            <div class="pt-app-kpi-card">
+              <div class="pt-app-kpi-label">Solar PV / Bat</div>
+              <div class="pt-app-kpi-val" style="color:#0284c7;">+${Math.round(systemState.power.pvWatts)}W &bull; ${Math.round(systemState.power.batSoc)}%</div>
+            </div>
+            <div class="pt-app-kpi-card">
+              <div class="pt-app-kpi-label">LDR / Crop</div>
+              <div class="pt-app-kpi-val" style="color:#059669;">${Math.round(systemState.sensors.light)}% &bull; D${systemState.growthDay}</div>
+            </div>
           </div>
-          <button type="button" id="ptExportCsvBtn" style="width:100%; padding:6px 8px; border:none; border-radius:8px; background:#0284c7; color:#fff; font-weight:700; font-size:0.68rem; cursor:pointer;">&#11015; Export Telemetry (.CSV)</button>
+
+          <div style="background:#f1f5f9; border-radius:8px; padding:5px 7px; color:#0f172a; font-size:0.58rem; line-height:1.38;">
+            <div style="font-weight:800; margin-bottom:3px; color:#334155;">ACTIVE RELAYS &amp; ACTUATORS</div>
+            <div class="pt-app-relay-chips">
+              <span class="pt-app-relay-chip is-river ${active.riverPump ? "is-on" : ""}">River ${active.riverPump ? "ON" : "OFF"}</span>
+              <span class="pt-app-relay-chip ${active.pump ? "is-on" : ""}">Pump ${active.pump ? "ON" : "OFF"}</span>
+              <span class="pt-app-relay-chip ${active.fan ? "is-on" : ""}">Fan ${active.fan ? "ON" : "OFF"}</span>
+              <span class="pt-app-relay-chip ${active.humidifier ? "is-on" : ""}">Fogger ${active.humidifier ? "ON" : "OFF"}</span>
+              <span class="pt-app-relay-chip ${active.lights ? "is-on" : ""}">Lights ${active.lights ? "ON" : "OFF"}</span>
+            </div>
+            <div style="margin-top:4px; color:#475569;"><strong>${profile.name}:</strong> Target ${profile.thresholds.temp}&deg;C &bull; Tank &lt;${systemState.thresholds.tankMin}%/&gt;${systemState.thresholds.tankMax}%</div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+            <button type="button" id="ptHubSendSmsBtn" style="padding:5px 6px; border:none; border-radius:7px; background:#059669; color:#fff; font-weight:700; font-size:0.6rem; cursor:pointer;">&#128233; GSM SMS</button>
+            <button type="button" id="ptExportCsvBtn" style="padding:5px 6px; border:none; border-radius:7px; background:#0284c7; color:#fff; font-weight:700; font-size:0.6rem; cursor:pointer;">&#11015; Export CSV</button>
+          </div>
         </div>
+        ${buildAppBottomTabsHtml()}
       `;
       const exportBtn = appBodyEl.querySelector("#ptExportCsvBtn");
       if (exportBtn) {
         exportBtn.addEventListener("click", downloadTelemetryCsv);
+      }
+      const hubSmsBtn = appBodyEl.querySelector("#ptHubSendSmsBtn");
+      if (hubSmsBtn) {
+        hubSmsBtn.addEventListener("click", () => {
+          const act = getActiveActuators();
+          triggerIncomingSms(
+            `PLANT-TECH [${profile.name}] (${systemState.mode}): Temp ${systemState.sensors.temp.toFixed(1)}°C, Hum ${Math.round(systemState.sensors.humidity)}%, Soil ${Math.round(systemState.sensors.moisture)}%, Tank ${Math.round(systemState.tankLevel)}%, Bat ${Math.round(systemState.power.batSoc)}%. River:${act.riverPump ? "ON" : "OFF"}, Pump:${act.pump ? "ON" : "OFF"}, Fan:${act.fan ? "ON" : "OFF"}, Fogger:${act.humidifier ? "ON" : "OFF"}.`
+          );
+        });
       }
     } else if (systemState.appScreen === "monitoring") {
       const active = getActiveActuators();
       appHeaderTitleEl.textContent = "Monitoring";
       appBodyEl.innerHTML = `
         ${buildAppTelemetryStripHtml()}
-        <div class="pt-app-sensor-stack" style="gap:5px;">
+        <div class="pt-app-scroll">
           <div class="pt-app-sensor-item" style="padding:4px 8px;">
-            <div class="pt-app-big-num" style="font-size:1.15rem;">${systemState.sensors.temp.toFixed(1)}<span class="pt-app-big-unit">*C</span></div>
-            <div class="pt-app-sensor-caption">TEMPERATURE</div>
+            <div class="pt-app-big-num" style="font-size:1.08rem;">${systemState.sensors.temp.toFixed(1)}<span class="pt-app-big-unit">*C</span></div>
+            <div class="pt-app-sensor-caption">TEMPERATURE (SET ${systemState.thresholds.temp.toFixed(1)}*C)</div>
           </div>
           <div class="pt-app-sensor-item" style="padding:4px 8px;">
-            <div class="pt-app-big-num" style="font-size:1.15rem;">${Math.round(systemState.sensors.humidity)}<span class="pt-app-big-unit">%</span></div>
-            <div class="pt-app-sensor-caption">HUMIDITY</div>
+            <div class="pt-app-big-num" style="font-size:1.08rem;">${Math.round(systemState.sensors.humidity)}<span class="pt-app-big-unit">%</span></div>
+            <div class="pt-app-sensor-caption">HUMIDITY (SET ${Math.round(systemState.thresholds.humidity)}%)</div>
           </div>
           <div class="pt-app-sensor-item" style="padding:4px 8px;">
-            <div class="pt-app-big-num" style="font-size:1.15rem;">${Math.round(systemState.sensors.moisture)}<span class="pt-app-big-unit">%</span></div>
-            <div class="pt-app-sensor-caption">SOIL MOISTURE</div>
+            <div class="pt-app-big-num" style="font-size:1.08rem;">${Math.round(systemState.sensors.moisture)}<span class="pt-app-big-unit">%</span></div>
+            <div class="pt-app-sensor-caption">SOIL MOISTURE (SET ${Math.round(systemState.thresholds.moisture)}%)</div>
+          </div>
+          <div class="pt-app-sensor-item" style="padding:4px 8px;">
+            <div class="pt-app-big-num" style="font-size:1.08rem; color:#d97706;">${Math.round(systemState.sensors.light)}<span class="pt-app-big-unit">%</span></div>
+            <div class="pt-app-sensor-caption">LDR LIGHT &bull; PV +${Math.round(systemState.power.pvWatts)}W</div>
           </div>
           <div class="pt-app-sensor-item" style="padding:4px 8px; border-color:rgba(2,132,199,0.45);">
-            <div class="pt-app-big-num" style="font-size:1.15rem; color:#0284c7;">${Math.round(systemState.tankLevel)}<span class="pt-app-big-unit">%</span></div>
+            <div class="pt-app-big-num" style="font-size:1.08rem; color:#0284c7;">${Math.round(systemState.tankLevel)}<span class="pt-app-big-unit">%</span></div>
             <div class="pt-app-sensor-caption">ULTRASONIC TANK (${active.riverPump ? "RIVER PUMP ON" : "OK"})</div>
           </div>
         </div>
+        ${buildAppBottomTabsHtml()}
       `;
     } else if (systemState.appScreen === "control") {
-      appHeaderTitleEl.textContent = "Control Panel";
+      appHeaderTitleEl.textContent = "Threshold Limits";
       const rows = [
         { key: "temp", label: "TARGET TEMPERATURE", val: systemState.thresholds.temp.toFixed(1), unit: "*C" },
+        { key: "humidity", label: "TARGET HUMIDITY", val: Math.round(systemState.thresholds.humidity), unit: "%" },
         { key: "moisture", label: "TARGET MOISTURE", val: Math.round(systemState.thresholds.moisture), unit: "%" },
         { key: "tankMin", label: "RIVER PUMP START (<)", val: Math.round(systemState.thresholds.tankMin), unit: "%" },
         { key: "tankMax", label: "ULTRASONIC STOP (>)", val: Math.round(systemState.thresholds.tankMax), unit: "%" }
       ];
       appBodyEl.innerHTML = `
         ${buildAppTelemetryStripHtml()}
-        <div class="pt-app-sensor-stack" style="gap:5px;">
+        <div class="pt-app-scroll">
           ${rows
             .map(
               (r) => `
-            <div class="pt-app-sensor-item" style="padding:4px 8px;">
+            <div class="pt-app-sensor-item" style="padding:3px 7px;">
               <div class="pt-app-value-row">
                 <button type="button" class="pt-app-step-btn" data-th-key="${r.key}" data-th-dir="-1">&minus;</button>
-                <div class="pt-app-big-num" style="font-size:1.12rem;">${r.val}<span class="pt-app-big-unit">${r.unit}</span></div>
+                <div class="pt-app-big-num" style="font-size:1.02rem;">${r.val}<span class="pt-app-big-unit">${r.unit}</span></div>
                 <button type="button" class="pt-app-step-btn" data-th-key="${r.key}" data-th-dir="1">+</button>
               </div>
               <div class="pt-app-sensor-caption">${r.label}</div>
@@ -1537,6 +1945,7 @@ async function createPlantTechMuseum() {
             )
             .join("")}
         </div>
+        ${buildAppBottomTabsHtml()}
       `;
 
       appBodyEl.querySelectorAll(".pt-app-step-btn").forEach((btn) => {
@@ -1554,18 +1963,18 @@ async function createPlantTechMuseum() {
         });
       });
     } else if (systemState.appScreen === "manual") {
-      appHeaderTitleEl.textContent = "Manual";
+      appHeaderTitleEl.textContent = "Manual Relays";
       const active = getActiveActuators();
       const items = [
         { key: "riverPump", name: "River Pump" },
         { key: "pump", name: "Water Pump" },
-        { key: "fan", name: "Fan" },
-        { key: "lights", name: "Lights" },
+        { key: "fan", name: "Exhaust Fan" },
+        { key: "lights", name: "Grow Lights" },
         { key: "humidifier", name: "Fogger" }
       ];
       appBodyEl.innerHTML = `
         ${buildAppTelemetryStripHtml()}
-        <div class="pt-app-manual-list" style="gap:5px; padding:6px 10px;">
+        <div class="pt-app-scroll">
           ${items
             .map(
               (item) => `
@@ -1580,6 +1989,7 @@ async function createPlantTechMuseum() {
             .join("")}
           <button type="button" class="pt-app-sms-btn" id="ptSendSmsBtn">&#128233; Send Live Data via SMS</button>
         </div>
+        ${buildAppBottomTabsHtml()}
       `;
 
       appBodyEl.querySelectorAll("[data-app-act]").forEach((btn) => {
@@ -1607,6 +2017,14 @@ async function createPlantTechMuseum() {
         });
       }
     }
+
+    appBodyEl.querySelectorAll("[data-app-tab]").forEach((tabBtn) => {
+      tabBtn.addEventListener("click", () => {
+        playClickSound(640);
+        systemState.appScreen = tabBtn.dataset.appTab;
+        renderMobileApp();
+      });
+    });
 
     const innerModeSwitch = appBodyEl.querySelector("#ptAppInnerModeSwitch");
     if (innerModeSwitch) {
@@ -3734,7 +4152,6 @@ async function createPlantTechMuseum() {
     glassPanelMat.opacity = isXrayMode ? 0.08 : 0.24;
     if (isXrayMode) {
       setSolarBoxState(true);
-      setPcbBoxState(true);
     }
   }
 
@@ -4124,12 +4541,16 @@ async function createPlantTechMuseum() {
     systemState.history.temp.push(systemState.sensors.temp);
     systemState.history.moisture.push(systemState.sensors.moisture);
     systemState.history.humidity.push(systemState.sensors.humidity);
+    systemState.history.light.push(systemState.sensors.light);
+    systemState.history.batSoc.push(systemState.power.batSoc);
     systemState.history.tank.push(systemState.tankLevel);
     if (systemState.history.temp.length > 24) {
       systemState.history.timestamps.shift();
       systemState.history.temp.shift();
       systemState.history.moisture.shift();
       systemState.history.humidity.shift();
+      systemState.history.light.shift();
+      systemState.history.batSoc.shift();
       systemState.history.tank.shift();
     }
 
@@ -4150,6 +4571,8 @@ async function createPlantTechMuseum() {
     demoTimers.forEach((id) => clearTimeout(id));
     demoTimers = [];
     demoBanner.style.display = "none";
+    ctrlDrawer.classList.remove("is-demo-docked");
+    setPcbBoxState(false);
     runDemoBtn.textContent = "Run Live Demo";
     runDemoBtn.classList.remove("is-active");
   }
@@ -4162,68 +4585,135 @@ async function createPlantTechMuseum() {
     demoBanner.style.display = "block";
     hotspotCard.classList.remove("is-visible");
     setSidebarOpen(false);
+    closeControlPanel();
+    setPcbBoxState(false);
     setXrayMode(true);
+    setSoundEnabled(true);
 
     const stages = [
       {
         delay: 0,
-        tag: "LIVE DEMO • STEP 1/5: SOLAR STORAGE, MPPT CONTROLLER & INVERTER",
-        text: "PV array charges the 12V 100Ah battery via the 30A MPPT controller, powering the Pure Sine Wave Inverter & greenhouse loads.",
+        tag: "LIVE DEMO • STEP 1/7: SOLAR STORAGE, MPPT & PLANT TECH APP",
+        text: "PV array charges the 12V 100Ah battery via the 30A MPPT controller while the Plant Tech mobile app initializes.",
         run: () => {
           closeControlPanel();
-          togglePhoneDrawer(false);
+          ctrlDrawer.classList.remove("is-demo-docked");
+          setPcbBoxState(false);
           setDoorState(false);
           setSolarBoxState(true);
           applyEnvironmentPreset("noon", false);
           desiredLookTarget.set(W / 2 + 0.72, 0.56, 0.85);
           Object.assign(targetOrbit, { theta: 0.24, phi: 1.38, radius: 2.45 });
+
+          togglePhoneDrawer(true);
+          systemState.appScreen = "home";
+          renderMobileApp();
         }
       },
       {
-        delay: 4800,
-        tag: "LIVE DEMO • STEP 2/5: THERMAL SPIKE & EXHAUST COOLING",
-        text: "Ambient heat hits 36.4°C — eave DHT22 sensors trigger the rear exhaust fan and pull warm air out of the greenhouse.",
+        delay: 4600,
+        tag: "LIVE DEMO • STEP 2/7: THERMAL SPIKE & LIVE SENSOR READOUTS",
+        text: "Ambient heat hits 36.4°C — DHT22 sensors trigger the exhaust fan while Sensor Readouts update live on mobile.",
         run: () => {
+          closeControlPanel();
+          ctrlDrawer.classList.remove("is-demo-docked");
+          setPcbBoxState(false);
           applyEnvironmentPreset("hot", false);
           desiredLookTarget.set(0.0, 1.32, -1.65);
           Object.assign(targetOrbit, { theta: 0.42, phi: 1.36, radius: 2.9 });
+
+          togglePhoneDrawer(true);
+          systemState.appScreen = "monitoring";
+          renderMobileApp();
         }
       },
       {
-        delay: 9600,
-        tag: "LIVE DEMO • STEP 3/5: MOUNTAIN RIVER INTAKE & ULTRASONIC LEVEL",
-        text: "Reservoir drops below 20% — ultrasonic sensor triggers the Mountain River Intake Pump to refill the tank uphill until >90%.",
+        delay: 9200,
+        tag: "LIVE DEMO • STEP 3/7: CONTROL BOX & THRESHOLD LIMITS",
+        text: "Control enclosure faceplate and mobile Threshold Limits stay synced for Temp, Humidity, Soil Moisture, and Tank levels.",
         run: () => {
+          openControlPanel(false);
+          ctrlDrawer.classList.add("is-demo-docked");
+          setPcbBoxState(true);
+          desiredLookTarget.set(-0.35, 1.08, L / 2);
+          Object.assign(targetOrbit, { theta: -0.18, phi: 1.48, radius: 2.55 });
+
+          togglePhoneDrawer(true);
+          systemState.appScreen = "control";
+          renderMobileApp();
+        }
+      },
+      {
+        delay: 14000,
+        tag: "LIVE DEMO • STEP 4/7: RIVER INTAKE & ULTRASONIC REFILL",
+        text: "Control box closes for a clear view — tank drops below 20% and triggers the Mountain River Intake Pump until >90%.",
+        run: () => {
+          closeControlPanel();
+          ctrlDrawer.classList.remove("is-demo-docked");
+          setPcbBoxState(false);
+
           systemState.tankLevel = 15;
           desiredLookTarget.set(0.0, 0.35, -5.2);
           Object.assign(targetOrbit, { theta: 2.65, phi: 1.24, radius: 7.5 });
+
+          togglePhoneDrawer(true);
+          systemState.appScreen = "monitoring";
+          renderMobileApp();
         }
       },
       {
-        delay: 14800,
-        tag: "LIVE DEMO • STEP 4/5: IRRIGATION & ULTRASONIC FOGGER MIST",
-        text: "Dry soil & low humidity detected — water pump activates 12 sprinklers while the ultrasonic fogger disperses cool mist.",
+        delay: 18800,
+        tag: "LIVE DEMO • STEP 5/7: IRRIGATION, FOGGER & MANUAL RELAYS",
+        text: "12 sprinklers and ultrasonic fogger restore soil moisture and humidity, with direct relay overrides in the Manual tab.",
         run: () => {
+          closeControlPanel();
+          ctrlDrawer.classList.remove("is-demo-docked");
+          setPcbBoxState(false);
           applyEnvironmentPreset("dry", false);
           setDoorState(true);
           desiredLookTarget.set(0.15, 0.78, -0.55);
           Object.assign(targetOrbit, { theta: 0.14, phi: 1.44, radius: 1.85 });
+
+          togglePhoneDrawer(true);
+          systemState.appScreen = "manual";
+          renderMobileApp();
         }
       },
       {
-        delay: 19600,
-        tag: "LIVE DEMO • STEP 5/5: LIVE ANALYTICS CHART & GSM SMS SYNC",
-        text: "Real-time telemetry graphs & automated GSM SMS alerts synchronize directly with the Plant Tech mobile app.",
+        delay: 23600,
+        tag: "LIVE DEMO • STEP 6/7: TELEMETRY HUB & LIVE ANALYTICS",
+        text: "Real-time multi-sensor history charts, solar/battery KPIs, active relay chips, and one-tap CSV export in Telemetry Hub.",
         run: () => {
+          closeControlPanel();
+          ctrlDrawer.classList.remove("is-demo-docked");
+          setPcbBoxState(false);
           desiredLookTarget.copy(defaultLookTarget);
           Object.assign(targetOrbit, { theta: 0.65, phi: 1.24, radius: 6.2 });
+
           togglePhoneDrawer(true);
           systemState.appScreen = "analytics";
           renderMobileApp();
         }
       },
       {
-        delay: 24800,
+        delay: 28400,
+        tag: "LIVE DEMO • STEP 7/7: SIM800L GSM SMS ALERTS",
+        text: "Automated GSM SMS status reports and threshold alerts are delivered straight to the Messages inbox.",
+        run: () => {
+          closeControlPanel();
+          ctrlDrawer.classList.remove("is-demo-docked");
+          setPcbBoxState(false);
+          const act = getActiveActuators();
+          triggerIncomingSms(
+            `PLANT-TECH DEMO [${cropProfiles[systemState.cropType].name}]: Temp ${systemState.sensors.temp.toFixed(1)}°C, Hum ${Math.round(systemState.sensors.humidity)}%, Soil ${Math.round(systemState.sensors.moisture)}%, Tank ${Math.round(systemState.tankLevel)}%, Bat ${Math.round(systemState.power.batSoc)}%. River:${act.riverPump ? "ON" : "OFF"}, Fan:${act.fan ? "ON" : "OFF"}.`
+          );
+          togglePhoneDrawer(true);
+          systemState.appScreen = "messages";
+          renderMobileApp();
+        }
+      },
+      {
+        delay: 33400,
         tag: "",
         text: "",
         run: () => {
@@ -4329,6 +4819,7 @@ async function createPlantTechMuseum() {
   closePhoneBtn.addEventListener("click", () => togglePhoneDrawer(false));
 
   function setDoorState(openState) {
+    if (doorOpen !== openState) playRelayClick(openState);
     doorOpen = openState;
     toggleDoorBtn.textContent = doorOpen ? "Close Door" : "Open Door";
   }
@@ -4600,6 +5091,11 @@ async function createPlantTechMuseum() {
     tankWaterMesh.position.y = 0.06 + (0.74 * waterRatio) * 0.5;
     tankWaterMesh.material.color.setHex(systemState.tankLevel < 22 ? 0xf59e0b : 0x0ea5e9);
 
+    const sonarStep = Math.floor(tSec * 1.3);
+    if (sonarStep !== lastSonarPingStep) {
+      lastSonarPingStep = sonarStep;
+      playSonarPing();
+    }
     const sonarPulse = (tSec * 1.3) % 1;
     sonarPingRing.position.y = 0.92 - sonarPulse * (0.84 * (1 - waterRatio * 0.85));
     sonarPingRing.scale.setScalar(0.6 + sonarPulse * 1.3);
@@ -4716,6 +5212,16 @@ async function createPlantTechMuseum() {
       cluster.scale.setScalar(baseScale * (1 + Math.sin(tSec * 1.4 + idx) * 0.012));
     });
 
+    const camDistToRiver = Math.hypot(camera.position.x - riverPumpX, camera.position.z - riverPumpZ);
+    updateSoundscape(
+      tSec,
+      active,
+      fanCurrentSpeed,
+      camDistToRiver,
+      solarDoorOpen,
+      systemState.envPreset === "night"
+    );
+
     renderer.render(scene, camera);
   }
 
@@ -4785,6 +5291,7 @@ async function createPlantTechMuseum() {
     if (!isOpen) return;
     isOpen = false;
     stopLiveDemo();
+    setSoundEnabled(false);
     windowEl.classList.remove("is-visible");
     backdrop.classList.remove("is-open");
     document.body.style.overflow = "";
