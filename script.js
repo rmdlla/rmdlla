@@ -179,7 +179,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /*
   ========================
-  Section 9: Contact UI Preview + Masked Names
+  Section 9: Contact UI + Email Sender (FormSubmit) + Masked Names
   ========================
   */
   initContactSectionUI();
@@ -1275,7 +1275,7 @@ function initInteractiveRGBGrid() {
 
 /*
 =====================================================
-Section 9: Contact UI + Masked Names (Ready for Firebase)
+Section 9: Contact UI + Email Sender (FormSubmit) + Masked Names
 =====================================================
 */
 function maskName(fullName) {
@@ -1355,11 +1355,61 @@ function initContactSectionUI() {
   const emailFormFeedback = document.getElementById("emailFormFeedback");
 
   if (contactEmailForm) {
-    contactEmailForm.addEventListener("submit", (e) => {
+    contactEmailForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      contactEmailForm.reset();
-      if (emailFormFeedback) {
-        emailFormFeedback.textContent = "UI preview: ready to connect to your email sender next.";
+      const sendBtn = document.getElementById("sendEmailBtn");
+      const originalText = sendBtn ? sendBtn.textContent : "Send Email";
+
+      if (sendBtn) {
+        sendBtn.disabled = true;
+        sendBtn.textContent = "Sending...";
+      }
+      if (emailFormFeedback) emailFormFeedback.textContent = "";
+
+      const firstName = document.getElementById("firstName").value.trim();
+      const lastName = document.getElementById("lastName").value.trim();
+      const email = document.getElementById("senderEmail").value.trim();
+      const subject = document.getElementById("emailSubject").value.trim();
+      const message = document.getElementById("emailMessage").value.trim();
+
+      try {
+        const res = await fetch("https://formsubmit.co/ajax/lafamilia.armedilla@gmail.com", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json"
+          },
+          body: JSON.stringify({
+            _cc: "cpe.jumawan.jomari@gmail.com",
+            _subject: subject || `Portfolio Inquiry from ${firstName} ${lastName}`,
+            _template: "table",
+            name: `${firstName} ${lastName}`.trim(),
+            email,
+            subject,
+            message
+          })
+        });
+
+        const data = await res.json();
+        if (res.ok && data.success) {
+          contactEmailForm.reset();
+          if (emailFormFeedback) {
+            emailFormFeedback.textContent = "Message sent! I'll get back to you soon.";
+          }
+        } else {
+          if (emailFormFeedback) {
+            emailFormFeedback.textContent = "Could not send message. Please try again.";
+          }
+        }
+      } catch {
+        if (emailFormFeedback) {
+          emailFormFeedback.textContent = "Network error. Please try again.";
+        }
+      } finally {
+        if (sendBtn) {
+          sendBtn.disabled = false;
+          sendBtn.textContent = originalText;
+        }
       }
     });
   }
