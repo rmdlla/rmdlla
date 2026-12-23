@@ -1,0 +1,347 @@
+/* =====================================================
+   Work Experience — 3D Isometric City + Scroll Car + Stack
+   ===================================================== */
+
+.work-roadmap-section {
+  position: relative;
+  width: 100%;
+  padding: 2rem 0 3.5rem;
+  overflow: visible;
+}
+
+.work-scroll-track {
+  position: relative;
+  height: 360vh;
+}
+
+.work-sticky-stage {
+  position: sticky;
+  top: 76px;
+  width: 100%;
+  height: calc(100vh - 76px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(380px, 530px);
+  grid-template-rows: auto 1fr;
+  align-items: center;
+  padding: 0.75rem 3.2vw 2rem;
+  gap: 1rem 2rem;
+  transition: opacity 0.25s ease;
+}
+
+.work-stage-heading {
+  grid-column: 1 / -1;
+  text-align: center;
+  margin: 0;
+  font-size: clamp(1.75rem, 2.8vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #f8fafc;
+  z-index: 12;
+}
+
+html[data-theme="light"] .work-stage-heading {
+  color: #0f172a;
+}
+
+/* Left: Full-bleed Isometric Road & Buildings */
+.work-road-panel {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  max-height: 840px;
+}
+
+.work-art-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 1020px;
+  min-height: 540px;
+  overflow: visible;
+  background: transparent;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 5%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 5%, #000 94%, transparent 100%);
+}
+
+.work-art-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 22px 44px rgba(2, 6, 23, 0.65));
+}
+
+#workCityCanvasHost {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+#workCityCanvasHost canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.work-car-hud {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.28rem 0.72rem;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(125, 211, 252, 0.72);
+  box-shadow: 0 10px 24px rgba(2, 6, 23, 0.75);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #e0f2fe;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -165%);
+  will-change: left, top;
+}
+
+.work-car-hud-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
+}
+
+/* Right: Tight Overlapping Glass Stack (2nd-pic style) */
+.work-stack-panel {
+  position: relative;
+  grid-column: 2;
+  grid-row: 2;
+  z-index: 10;
+  align-self: center;
+  --stack-expand: 0;
+}
+
+.work-cards-deck {
+  position: relative;
+  height: 440px;
+}
+
+.work-stack-card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 36px;
+  padding: 1.25rem 1.45rem;
+  border-radius: 16px;
+  background: rgba(15, 26, 44, 0.56);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(186, 230, 253, 0.22);
+  box-shadow:
+    0 18px 38px rgba(2, 6, 23, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+  overflow: hidden;
+  transform-origin: center top;
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s ease,
+    border-color 0.25s ease,
+    background 0.25s ease;
+}
+
+html[data-theme="light"] .work-stack-card {
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.1);
+}
+
+/* Tight layered peek cards behind/above active card */
+.work-stack-card[data-slot="3"] {
+  z-index: 10;
+  transform:
+    translate3d(0, calc(-34px - var(--stack-expand) * 18px), 0)
+    scale(0.91);
+  background: rgba(15, 26, 44, 0.34);
+  opacity: 0.62;
+}
+
+.work-stack-card[data-slot="2"] {
+  z-index: 20;
+  transform:
+    translate3d(0, calc(-22px - var(--stack-expand) * 12px), 0)
+    scale(0.94);
+  background: rgba(15, 26, 44, 0.42);
+  opacity: 0.76;
+}
+
+.work-stack-card[data-slot="1"] {
+  z-index: 30;
+  transform:
+    translate3d(0, calc(-11px - var(--stack-expand) * 6px), 0)
+    scale(0.97);
+  background: rgba(15, 26, 44, 0.5);
+  opacity: 0.88;
+}
+
+.work-stack-card[data-slot="0"] {
+  z-index: 40;
+  transform:
+    translate3d(0, calc(var(--stack-expand) * 14px), 0)
+    scale(1);
+  background: rgba(18, 32, 54, 0.72);
+  opacity: 1;
+  border-color: rgba(125, 211, 252, 0.55);
+}
+
+html[data-theme="light"] .work-stack-card[data-slot="0"] {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(2, 132, 199, 0.45);
+}
+
+.work-stack-card:not([data-slot="0"]) .work-stack-date,
+.work-stack-card:not([data-slot="0"]) .work-stop-badge,
+.work-stack-card:not([data-slot="0"]) .work-company,
+.work-stack-card:not([data-slot="0"]) .work-stack-body {
+  display: none;
+}
+
+.work-stack-card:not([data-slot="0"]) h3 {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: rgba(226, 232, 240, 0.75);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+}
+
+.work-stack-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.work-stack-date {
+  display: inline-block;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #7dd3fc;
+  margin-bottom: 0.25rem;
+}
+
+.work-stack-card h3 {
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0 0 0.16rem;
+  color: #f8fafc;
+}
+
+html[data-theme="light"] .work-stack-card h3 {
+  color: #0f172a;
+}
+
+.work-company {
+  font-size: 0.86rem;
+  color: #cbd5e1;
+  margin: 0;
+}
+
+html[data-theme="light"] .work-company {
+  color: #475569;
+}
+
+.work-stop-badge {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 0.24rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  background: rgba(56, 189, 248, 0.12);
+  color: #bae6fd;
+  white-space: nowrap;
+}
+
+.work-stack-body {
+  margin-top: 0.75rem;
+}
+
+.work-bullets {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.42rem;
+  font-size: 0.86rem;
+  line-height: 1.46;
+  color: #cbd5e1;
+}
+
+html[data-theme="light"] .work-bullets {
+  color: #334155;
+}
+
+.work-stack-body .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.8rem;
+}
+
+.work-stack-body .tags span {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.7rem;
+  padding: 0.24rem 0.56rem;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  color: #e2e8f0;
+}
+
+@media (max-width: 960px) {
+  .work-scroll-track {
+    height: auto;
+  }
+
+  .work-sticky-stage {
+    position: relative;
+    top: 0;
+    height: auto;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+    padding: 1rem 1.25rem 2rem;
+  }
+
+  .work-road-panel {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .work-art-stage {
+    max-width: 100%;
+    height: 440px;
+    min-height: 360px;
+  }
+
+  .work-stack-panel {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .work-cards-deck {
+    height: 440px;
+  }
+}

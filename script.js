@@ -151,7 +151,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /*
   ========================
-  Section 5: About Me — Full-Width 3D WebGL Lanyard Badge (Still Until Stretched/Dragged)
+  Section 5: About Me — Full-Width 3D WebGL Lanyard Badge
   ========================
   */
   initVercel3DLanyard();
@@ -176,185 +176,19 @@ document.addEventListener("DOMContentLoaded", () => {
   ========================
   */
   initInteractiveRGBGrid();
-
-  /*
-  ========================
-  Section 9: Work Experience Diagonal Roadmap & Card Stack
-  ========================
-  */
-  initWorkRoadmap();
-
 });
 
-function initWorkRoadmap() {
-  try {
-    const track = document.getElementById("workScrollTrack");
-    const roadPath = document.getElementById("workRoadCenterPath");
-    const roadProgress = document.getElementById("workRoadProgress");
-    const carGroup = document.getElementById("workRoadCar");
-    const datePill = document.getElementById("workCarDatePill");
-    const dateText = document.getElementById("workCarDateText");
-    const buildings = Array.from(document.querySelectorAll(".work-building"));
-    const nodes = Array.from(document.querySelectorAll(".work-road-node"));
-    const cards = Array.from(document.querySelectorAll(".work-stack-card"));
-
-    if (
-      !track ||
-      !roadPath ||
-      typeof roadPath.getTotalLength !== "function" ||
-      !carGroup ||
-      !cards.length
-    ) {
-      return;
-    }
-
-    const totalLength = roadPath.getTotalLength();
-    if (roadProgress && typeof roadProgress.getTotalLength === "function") {
-      roadProgress.style.strokeDasharray = `${totalLength}`;
-      roadProgress.style.strokeDashoffset = `${totalLength}`;
-    }
-
-    const stops = [
-      { progress: 0.22, label: "2024 – OCT 2026" },
-      { progress: 0.54, label: "SEP 2023 – FEB 2024" },
-      { progress: 0.84, label: "2023 (6 MONTHS)" }
-    ];
-
-    let activeStop = 0;
-    let rafId = null;
-
-    const applyStopState = (stopIndex) => {
-      activeStop = Math.max(0, Math.min(cards.length - 1, stopIndex));
-
-      buildings.forEach((b) => {
-        b.classList.toggle("is-active", Number(b.dataset.stop) === activeStop);
-      });
-
-      nodes.forEach((n) => {
-        n.classList.toggle("is-active", Number(n.dataset.stop) === activeStop);
-      });
-
-      const isMobile = window.innerWidth <= 900;
-      cards.forEach((card, idx) => {
-        const isCurrent = idx === activeStop;
-        card.classList.toggle("is-active", isCurrent);
-
-        if (isMobile) {
-          card.style.zIndex = "";
-          card.style.transform = "";
-          card.style.opacity = "";
-          return;
-        }
-
-        const depth = idx - activeStop;
-        if (depth < 0) {
-          // Passed stops glide slightly up and fade out
-          card.style.zIndex = `${cards.length - Math.abs(depth)}`;
-          card.style.transform = `translate3d(0, ${depth * 36}px, 0) scale(0.94)`;
-          card.style.opacity = "0";
-        } else {
-          card.style.zIndex = `${cards.length - depth}`;
-          card.style.transform = `translate3d(0, ${depth * 18}px, ${-depth * 24}px) scale(${1 - depth * 0.045})`;
-          card.style.opacity = depth > 2 ? "0" : `${1 - depth * 0.16}`;
-        }
-      });
-    };
-
-    const updateRoadmap = () => {
-      rafId = null;
-      const rect = track.getBoundingClientRect();
-      const viewportH = window.innerHeight || 800;
-      const scrollable = Math.max(1, track.offsetHeight - viewportH);
-      const rawProgress = (viewportH * 0.25 - rect.top) / scrollable;
-      const progress = Math.max(0, Math.min(1, rawProgress));
-
-      // Map scroll progress across the 3 stops along the SVG path
-      const minP = stops[0].progress;
-      const maxP = stops[stops.length - 1].progress;
-      const pathProgress = minP + progress * (maxP - minP);
-      const dist = pathProgress * totalLength;
-
-      const pt = roadPath.getPointAtLength(dist);
-      const ahead = roadPath.getPointAtLength(Math.min(totalLength, dist + 4));
-      const angleDeg = (Math.atan2(ahead.y - pt.y, ahead.x - pt.x) * 180) / Math.PI;
-
-      carGroup.setAttribute("transform", `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)}) rotate(${angleDeg.toFixed(1)})`);
-
-      if (datePill) {
-        const pillX = Math.max(66, Math.min(474, pt.x));
-        const pillY = Math.max(48, pt.y - 14);
-        datePill.setAttribute("transform", `translate(${pillX.toFixed(1)}, ${pillY.toFixed(1)})`);
-      }
-
-      if (roadProgress) {
-        roadProgress.style.strokeDashoffset = `${Math.max(0, totalLength - dist)}`;
-      }
-
-      let nextStop = 0;
-      if (progress >= 0.66) nextStop = 2;
-      else if (progress >= 0.33) nextStop = 1;
-
-      if (dateText) {
-        dateText.textContent = stops[nextStop].label;
-      }
-
-      if (nextStop !== activeStop) {
-        applyStopState(nextStop);
-      }
-    };
-
-    const requestUpdate = () => {
-      if (!rafId) {
-        rafId = requestAnimationFrame(updateRoadmap);
-      }
-    };
-
-    const jumpToStop = (stopIndex) => {
-      const clamped = Math.max(0, Math.min(stops.length - 1, stopIndex));
-      const viewportH = window.innerHeight || 800;
-      const scrollable = Math.max(1, track.offsetHeight - viewportH);
-      const fractions = [0.05, 0.5, 0.95];
-      const trackTopDoc = track.getBoundingClientRect().top + window.scrollY;
-      const targetY = trackTopDoc + scrollable * fractions[clamped] - viewportH * 0.15;
-      window.scrollTo({ top: Math.max(0, targetY), behavior: "smooth" });
-    };
-
-    buildings.forEach((b) => {
-      b.addEventListener("click", () => jumpToStop(Number(b.dataset.stop)));
-    });
-
-    nodes.forEach((n) => {
-      n.addEventListener("click", () => jumpToStop(Number(n.dataset.stop)));
-    });
-
-    cards.forEach((card, idx) => {
-      card.addEventListener("click", () => {
-        const next = idx === activeStop ? (idx + 1) % cards.length : idx;
-        jumpToStop(next);
-      });
-    });
-
-    window.addEventListener("scroll", requestUpdate, { passive: true });
-    window.addEventListener("resize", () => {
-      applyStopState(activeStop);
-      requestUpdate();
-    }, { passive: true });
-
-    applyStopState(0);
-    updateRoadmap();
-  } catch (err) {
-    console.warn("Work roadmap skipped:", err);
-  }
-}
-
-
+/*
+=====================================================
+Full-Width 3D WebGL Lanyard Badge (Three.js)
+=====================================================
+*/
 async function initVercel3DLanyard() {
   const container = document.getElementById("lanyardStage");
   const aboutSection = document.getElementById("about");
   const aboutRight = document.querySelector(".about-right");
   if (!container) return;
 
-  // Load Three.js ES Module from CDN
   const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js");
 
   const getSize = () => ({
@@ -364,7 +198,6 @@ async function initVercel3DLanyard() {
 
   let { width, height } = getSize();
 
-  // Scene & Camera
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(28, width / height, 0.1, 100);
   camera.position.set(0, -0.25, 11.8);
@@ -376,7 +209,6 @@ async function initVercel3DLanyard() {
   renderer.toneMappingExposure = 1.05;
   container.appendChild(renderer.domElement);
 
-  // Studio Lighting
   const ambientLight = new THREE.AmbientLight(0xffffff, 1.45);
   scene.add(ambientLight);
 
@@ -388,7 +220,6 @@ async function initVercel3DLanyard() {
   dirLight2.position.set(-5, 2, 5);
   scene.add(dirLight2);
 
-  // Compute 3D X-coordinate centered over the right column (.about-right)
   function getAnchorWorldX() {
     if (!aboutRight || window.innerWidth <= 860) return 0;
     const stageRect = container.getBoundingClientRect();
@@ -399,7 +230,6 @@ async function initVercel3DLanyard() {
     return ndcX * visibleHalfW;
   }
 
-  // Helper: Rounded Rectangle Path
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -410,13 +240,11 @@ async function initVercel3DLanyard() {
     ctx.closePath();
   }
 
-  // Generate High-DPI Front & Back Card Textures
   function createCardTextures(portraitImg) {
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
     const W = 768;
     const H = 1080;
 
-    // --- FRONT FACE CANVAS ---
     const frontCanvas = document.createElement("canvas");
     frontCanvas.width = W;
     frontCanvas.height = H;
@@ -436,7 +264,6 @@ async function initVercel3DLanyard() {
     roundRect(fCtx, 18, 18, W - 36, H - 36, 44);
     fCtx.stroke();
 
-    // Header Bar
     fCtx.font = "700 25px 'JetBrains Mono', monospace";
     fCtx.fillStyle = isLight ? "#0369a1" : "#38bdf8";
     fCtx.textAlign = "left";
@@ -444,7 +271,6 @@ async function initVercel3DLanyard() {
     fCtx.textAlign = "right";
     fCtx.fillText("2026", W - 56, 130);
 
-    // Portrait Photo Frame
     const imgW = 360;
     const imgH = 420;
     const imgX = (W - imgW) / 2;
@@ -471,7 +297,6 @@ async function initVercel3DLanyard() {
     roundRect(fCtx, imgX, imgY, imgW, imgH, 32);
     fCtx.stroke();
 
-    // Name & Role
     fCtx.textAlign = "center";
     fCtx.fillStyle = isLight ? "#090d16" : "#f8fafc";
     fCtx.font = "700 44px 'Space Grotesk', sans-serif";
@@ -481,7 +306,6 @@ async function initVercel3DLanyard() {
     fCtx.font = "600 24px 'JetBrains Mono', monospace";
     fCtx.fillText("Computer Engineer • Software Dev", W / 2, 718);
 
-    // Status Pill
     const pillW = 360;
     const pillH = 50;
     fCtx.fillStyle = isLight ? "rgba(3, 105, 161, 0.14)" : "rgba(56, 189, 248, 0.12)";
@@ -502,7 +326,6 @@ async function initVercel3DLanyard() {
     fCtx.font = "700 20px 'JetBrains Mono', monospace";
     fCtx.fillText("AVAILABLE FOR ROLES", W / 2 + 12, 787);
 
-    // Dashed Divider & Barcode
     fCtx.strokeStyle = isLight ? "rgba(15, 23, 42, 0.28)" : "rgba(255, 255, 255, 0.16)";
     fCtx.lineWidth = 3;
     fCtx.setLineDash([10, 10]);
@@ -517,9 +340,7 @@ async function initVercel3DLanyard() {
     fCtx.fillStyle = isLight ? "#090d16" : "#cbd5e1";
     for (let i = 0; i < barPattern.length; i++) {
       const bw = barPattern[i] * 2.4;
-      if (i % 2 === 0) {
-        fCtx.fillRect(bx, 888, bw, 66);
-      }
+      if (i % 2 === 0) fCtx.fillRect(bx, 888, bw, 66);
       bx += bw + 6;
     }
 
@@ -527,7 +348,6 @@ async function initVercel3DLanyard() {
     fCtx.font = "600 22px 'JetBrains Mono', monospace";
     fCtx.fillText("ID-NO // RMDLLA-0026", W / 2, 1002);
 
-    // --- BACK FACE CANVAS ---
     const backCanvas = document.createElement("canvas");
     backCanvas.width = W;
     backCanvas.height = H;
@@ -541,7 +361,6 @@ async function initVercel3DLanyard() {
     roundRect(bCtx, 18, 18, W - 36, H - 36, 44);
     bCtx.stroke();
 
-    // Magnetic Stripe
     bCtx.fillStyle = "#090b10";
     bCtx.fillRect(18, 105, W - 36, 86);
 
@@ -577,7 +396,6 @@ async function initVercel3DLanyard() {
       sy += 126;
     });
 
-    // Authorized Signature Box
     bCtx.fillStyle = isLight ? "rgba(15, 23, 42, 0.06)" : "rgba(255, 255, 255, 0.04)";
     roundRect(bCtx, 60, 865, W - 120, 130, 24);
     bCtx.fill();
@@ -614,7 +432,6 @@ async function initVercel3DLanyard() {
     return { frontTex, backTex };
   }
 
-  // Crisp Woven Lanyard Strap Texture: "JJ Rmdlla // Dev"
   function createBandTexture() {
     const bandCanvas = document.createElement("canvas");
     bandCanvas.width = 512;
@@ -623,13 +440,9 @@ async function initVercel3DLanyard() {
 
     ctx.fillStyle = "#161922";
     ctx.fillRect(0, 0, 512, 128);
-
-    // Woven Accent Stitching Borders
     ctx.fillStyle = "#38bdf8";
     ctx.fillRect(0, 6, 512, 4);
     ctx.fillRect(0, 118, 512, 4);
-
-    // Custom Lanyard Print
     ctx.fillStyle = "#f4f4f6";
     ctx.font = "700 28px 'JetBrains Mono', monospace";
     ctx.textAlign = "center";
@@ -645,7 +458,6 @@ async function initVercel3DLanyard() {
     return tex;
   }
 
-  // Load Portrait Image & Refresh Card Textures
   const portraitImg = new Image();
   portraitImg.src = "portrait.jpg";
 
@@ -683,7 +495,6 @@ async function initVercel3DLanyard() {
     backMat.needsUpdate = true;
   });
 
-  // Full-Size 3D Rounded Card Geometry WITH Real Physical Punched Slot Hole
   const cardW = 2.08;
   const cardH = 2.92;
   const cardR = 0.16;
@@ -702,7 +513,6 @@ async function initVercel3DLanyard() {
   shape.lineTo(x0, y0 + cardR);
   shape.quadraticCurveTo(x0, y0, x0 + cardR, y0);
 
-  // Actual Physical Punched Lanyard Slot Hole at Top Center of Card
   const slotW = 0.34;
   const slotH = 0.068;
   const slotR = slotH / 2;
@@ -735,12 +545,9 @@ async function initVercel3DLanyard() {
   const posAttr = faceGeo.attributes.position;
   const uvAttr = faceGeo.attributes.uv;
   for (let i = 0; i < posAttr.count; i++) {
-    const u = (posAttr.getX(i) + cardW / 2) / cardW;
-    const v = (posAttr.getY(i) + cardH / 2) / cardH;
-    uvAttr.setXY(i, u, v);
+    uvAttr.setXY(i, (posAttr.getX(i) + cardW / 2) / cardW, (posAttr.getY(i) + cardH / 2) / cardH);
   }
 
-  // Card Group & Realistic Lanyard Hardware Assembly
   const cardGroup = new THREE.Group();
   scene.add(cardGroup);
 
@@ -752,7 +559,6 @@ async function initVercel3DLanyard() {
   cardBody.add(edgeMesh);
 
   const faceZ = cardDepth / 2 + 0.014;
-
   const frontMesh = new THREE.Mesh(faceGeo, frontMat);
   frontMesh.position.z = faceZ;
   cardBody.add(frontMesh);
@@ -762,27 +568,11 @@ async function initVercel3DLanyard() {
   backMesh.position.z = -faceZ;
   cardBody.add(backMesh);
 
-  // Realistic Brushed Chrome Hardware + Folded Fabric Strap Crimp
-  const metalMat = new THREE.MeshStandardMaterial({
-    color: 0xd8dee9,
-    metalness: 0.9,
-    roughness: 0.2
-  });
-
-  const darkMetalMat = new THREE.MeshStandardMaterial({
-    color: 0x64748b,
-    metalness: 0.85,
-    roughness: 0.28
-  });
-
-  const crimpMat = new THREE.MeshStandardMaterial({
-    color: 0x161922,
-    roughness: 0.7,
-    metalness: 0.1
-  });
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0xd8dee9, metalness: 0.9, roughness: 0.2 });
+  const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.28 });
+  const crimpMat = new THREE.MeshStandardMaterial({ color: 0x161922, roughness: 0.7, metalness: 0.1 });
 
   const clipGroup = new THREE.Group();
-  clipGroup.position.set(0, 0, 0);
   cardGroup.add(clipGroup);
 
   const fabricCrimp = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.08, 0.045), crimpMat);
@@ -810,7 +600,6 @@ async function initVercel3DLanyard() {
   hookLoop.position.set(0, -0.125, 0);
   clipGroup.add(hookLoop);
 
-  // 3D Woven Lanyard Ribbon
   const curve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(),
     new THREE.Vector3(),
@@ -833,7 +622,6 @@ async function initVercel3DLanyard() {
   bandMesh.frustumCulled = false;
   scene.add(bandMesh);
 
-  // 4-Joint Rope Chain — Starts Tucked Above View Until #about Is Reached
   let anchorX = getAnchorWorldX();
   const anchorY = 3.1;
   const segLength = 0.62;
@@ -846,12 +634,10 @@ async function initVercel3DLanyard() {
     { pos: new THREE.Vector3(anchorX, anchorY + 3.4, 0), old: new THREE.Vector3(anchorX, anchorY + 3.4, 0), fixed: false }
   ];
 
-  // Rotational Inertia & Flip State
   const cardRot = new THREE.Vector3(0, 0, 0);
   const cardAngVel = new THREE.Vector3(0, 0, 0);
   let targetFlipY = 0;
 
-  // Trigger One-Time Drop From Above When Scrolling Into About Me
   function triggerInitialDrop() {
     if (hasDropped) return;
     hasDropped = true;
@@ -859,14 +645,10 @@ async function initVercel3DLanyard() {
 
     joints[0].pos.set(anchorX, anchorY, 0);
     joints[0].old.set(anchorX, anchorY, 0);
-
-    // Start coiled at the top anchor so gravity drops it smoothly into center
     joints[1].pos.set(anchorX + 0.08, anchorY + 0.55, 0.12);
     joints[1].old.set(anchorX, anchorY + 0.65, 0);
-
     joints[2].pos.set(anchorX + 0.16, anchorY + 1.15, 0.24);
     joints[2].old.set(anchorX + 0.04, anchorY + 1.28, 0.08);
-
     joints[3].pos.set(anchorX + 0.24, anchorY + 1.75, 0.35);
     joints[3].old.set(anchorX + 0.08, anchorY + 1.9, 0.14);
 
@@ -890,7 +672,6 @@ async function initVercel3DLanyard() {
     triggerInitialDrop();
   }
 
-  // Pointer Raycast & Unproject Drag Interaction
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   const vec = new THREE.Vector3();
@@ -912,7 +693,6 @@ async function initVercel3DLanyard() {
 
     raycaster.setFromCamera(pointer, camera);
     const hits = raycaster.intersectObjects([edgeMesh, frontMesh, backMesh], false);
-
     if (hits.length > 0) {
       e.preventDefault();
       pointerDownPos = { x: e.clientX, y: e.clientY };
@@ -931,14 +711,12 @@ async function initVercel3DLanyard() {
       dir.copy(vec).sub(camera.position).normalize();
       vec.add(dir.multiplyScalar(camera.position.length()));
 
-      // Allow wide stretch & swing across the section when dragged
       const targetX = Math.max(-5.2, Math.min(5.2, vec.x - draggedOffset.x));
       const targetY = Math.max(-0.55, Math.min(2.75, vec.y - draggedOffset.y));
-
       const dx = targetX - joints[3].pos.x;
+
       joints[3].old.copy(joints[3].pos);
       joints[3].pos.set(targetX, targetY, 0.2);
-
       cardAngVel.y += dx * 0.16;
     } else {
       if (pointer.x < -1 || pointer.x > 1 || pointer.y < -1 || pointer.y > 1) {
@@ -964,13 +742,9 @@ async function initVercel3DLanyard() {
     const distMoved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
     draggedOffset = null;
     document.body.style.cursor = isHovered ? "grab" : "";
-
-    if (distMoved < 6) {
-      targetFlipY = targetFlipY === 0 ? Math.PI : 0;
-    }
+    if (distMoved < 6) targetFlipY = targetFlipY === 0 ? Math.PI : 0;
   });
 
-  // Update 3D Ribbon Mesh Vertices
   function updateRibbonMesh(points) {
     const pos = bandGeo.attributes.position;
     const halfW = ribbonWidth * 0.5;
@@ -984,26 +758,18 @@ async function initVercel3DLanyard() {
       const next = points[Math.min(ribbonSegments, i + 1)];
 
       tangent.subVectors(next, prev);
-      if (tangent.lengthSq() < 1e-6) {
-        tangent.set(0, 1, 0);
-      } else {
-        tangent.normalize();
-      }
+      if (tangent.lengthSq() < 1e-6) tangent.set(0, 1, 0);
+      else tangent.normalize();
 
       normal.set(-tangent.y, tangent.x, 0).normalize();
-
-      const topIdx = i;
-      const botIdx = stride + i;
-
-      pos.setXYZ(topIdx, p.x + normal.x * halfW, p.y + normal.y * halfW, p.z - 0.01);
-      pos.setXYZ(botIdx, p.x - normal.x * halfW, p.y - normal.y * halfW, p.z - 0.01);
+      pos.setXYZ(i, p.x + normal.x * halfW, p.y + normal.y * halfW, p.z - 0.01);
+      pos.setXYZ(stride + i, p.x - normal.x * halfW, p.y - normal.y * halfW, p.z - 0.01);
     }
 
     pos.needsUpdate = true;
     bandGeo.computeVertexNormals();
   }
 
-  // Handle Window Resize
   window.addEventListener("resize", () => {
     const nextSize = getSize();
     width = nextSize.width;
@@ -1014,17 +780,14 @@ async function initVercel3DLanyard() {
     anchorX = getAnchorWorldX();
   });
 
-  // Main 60fps Physics & Render Loop (Drops Once on Scroll, Then Stays Still Until Stretched)
   const clock = new THREE.Clock();
 
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.033);
-
     anchorX = getAnchorWorldX();
 
     if (!hasDropped) {
-      // Keep completely tucked above the viewport until #about scrolls into view
       for (let i = 0; i < joints.length; i++) {
         joints[i].pos.set(anchorX, anchorY + 3.4, 0);
         joints[i].old.copy(joints[i].pos);
@@ -1039,9 +802,7 @@ async function initVercel3DLanyard() {
         const vx = (j.pos.x - j.old.x) * damping;
         const vy = (j.pos.y - j.old.y) * damping;
         const vz = (j.pos.z - j.old.z) * damping;
-
         j.old.copy(j.pos);
-
         j.pos.x += vx;
         j.pos.y += vy + gravity;
         j.pos.z += vz * 0.86;
@@ -1050,7 +811,6 @@ async function initVercel3DLanyard() {
       const constraintIters = draggedOffset ? 8 : 12;
       for (let iter = 0; iter < constraintIters; iter++) {
         joints[0].pos.set(anchorX, anchorY, 0);
-
         for (let i = 0; i < joints.length - 1; i++) {
           const a = joints[i];
           const b = joints[i + 1];
@@ -1059,13 +819,11 @@ async function initVercel3DLanyard() {
           const correction = (segLength - dist) / dist;
           const stiffness = draggedOffset ? 0.35 : 0.48;
           diff.multiplyScalar(correction * stiffness);
-
           if (!a.fixed) a.pos.sub(diff);
           if (!(draggedOffset && i + 1 === 3)) b.pos.add(diff);
         }
       }
 
-      // Snap residual micro-motion to zero once settled so ID stays rock-steady until dragged
       if (!draggedOffset) {
         let maxSpeed = 0;
         for (let i = 1; i < joints.length; i++) {
@@ -1085,19 +843,14 @@ async function initVercel3DLanyard() {
     cardGroup.position.copy(j3);
 
     const swingZ = Math.atan2(j3.x - j2.x, Math.max(0.25, j2.y - j3.y));
-
-    const desiredY = targetFlipY;
-    const desiredX = 0;
-
-    cardAngVel.y = (cardAngVel.y + (desiredY - cardRot.y) * 0.08) * 0.82;
-    cardAngVel.x = (cardAngVel.x + (desiredX - cardRot.x) * 0.08) * 0.82;
+    cardAngVel.y = (cardAngVel.y + (targetFlipY - cardRot.y) * 0.08) * 0.82;
+    cardAngVel.x = (cardAngVel.x + (0 - cardRot.x) * 0.08) * 0.82;
     cardAngVel.z = (cardAngVel.z + (swingZ * 0.75 - cardRot.z) * 0.12) * 0.8;
 
     cardRot.add(cardAngVel);
     cardGroup.rotation.set(cardRot.x, cardRot.y, cardRot.z);
     cardGroup.updateMatrixWorld(true);
 
-    // Terminate the woven ribbon cleanly inside the folded fabric crimp sleeve
     const strapEnd = new THREE.Vector3(0, 0.21, 0).applyMatrix4(cardGroup.matrixWorld);
     curve.points[0].copy(strapEnd);
     curve.points[1].copy(joints[2].pos);
@@ -1111,8 +864,12 @@ async function initVercel3DLanyard() {
   animate();
 }
 
+/*
+=====================================================
+Bottom-Anchored Bidirectional Depth-Zoom & Staggered Reveals
+=====================================================
+*/
 function initScrollFadeTransitions() {
-  // 1. Stagger Hero elements so they cascade cleanly after the preloader
   const heroTargets = [
     ".hero-role",
     ".hero-heading",
@@ -1130,22 +887,15 @@ function initScrollFadeTransitions() {
     }
   });
 
-  // 2. Register staggered inner card & element reveals
   const singleTargets = document.querySelectorAll(
     ".section-title, .skills-subtitle, .skills-carousel-wrapper, .edu-section-heading, .edu-folder-scene, .contact-box p, .contact-actions"
   );
   singleTargets.forEach((el) => el.classList.add("reveal-item"));
 
   const aboutSummary = document.querySelector(".about-summary-card");
-  if (aboutSummary) {
-    aboutSummary.classList.add("reveal-item", "reveal-left");
-  }
+  if (aboutSummary) aboutSummary.classList.add("reveal-item", "reveal-left");
 
-  const cardGroups = [
-    ".work-list .work-card",
-    ".projects-grid .project-card"
-  ];
-
+  const cardGroups = [".work-list .work-card", ".projects-grid .project-card"];
   cardGroups.forEach((groupSelector) => {
     const cards = document.querySelectorAll(groupSelector);
     cards.forEach((card, idx) => {
@@ -1159,67 +909,32 @@ function initScrollFadeTransitions() {
     const fadeObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-          } else {
-            entry.target.classList.remove("is-visible");
-          }
+          if (entry.isIntersecting) entry.target.classList.add("is-visible");
+          else entry.target.classList.remove("is-visible");
         });
       },
-      {
-        threshold: 0.1,
-        rootMargin: "0px 0px -24px 0px"
-      }
+      { threshold: 0.1, rootMargin: "0px 0px -24px 0px" }
     );
     allRevealItems.forEach((el) => fadeObserver.observe(el));
   } else {
     allRevealItems.forEach((el) => el.classList.add("is-visible"));
   }
 
-  // 3. Bottom-Anchored Bidirectional Depth-Zoom (Tall Sections Stay 100% Readable Until You Finish Them)
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (prefersReducedMotion) return;
 
-  // Separate tall sub-blocks so About Me and Education each get full reading time
   const blockGroups = [
-    {
-      anchor: document.getElementById("home"),
-      targets: [document.querySelector("#home .hero-split")],
-      isHero: true
-    },
+    { anchor: document.getElementById("home"), targets: [document.querySelector("#home .hero-split")], isHero: true },
     {
       anchor: document.querySelector("#about .about-split"),
-      targets: [
-        document.querySelector("#about > .container > .section-title"),
-        document.querySelector("#about .about-left")
-      ],
+      targets: [document.querySelector("#about > .container > .section-title"), document.querySelector("#about .about-left")],
       isHero: false
     },
-    {
-      anchor: document.querySelector("#about .education-subblock"),
-      targets: [document.querySelector("#about .education-subblock")],
-      isHero: false
-    },
-    {
-      anchor: document.getElementById("skills"),
-      targets: [document.querySelector("#skills .container")],
-      isHero: false
-    },
-    {
-      anchor: document.getElementById("work"),
-      targets: [document.querySelector("#work .container")],
-      isHero: false
-    },
-    {
-      anchor: document.getElementById("projects"),
-      targets: [document.querySelector("#projects .container")],
-      isHero: false
-    },
-    {
-      anchor: document.getElementById("contact"),
-      targets: [document.querySelector("#contact .container")],
-      isHero: false
-    }
+    { anchor: document.querySelector("#about .education-subblock"), targets: [document.querySelector("#about .education-subblock")], isHero: false },
+    { anchor: document.getElementById("skills"), targets: [document.querySelector("#skills .container")], isHero: false },
+    { anchor: document.getElementById("work"), targets: [document.querySelector("#work .container")], isHero: false },
+    { anchor: document.getElementById("projects"), targets: [document.querySelector("#projects .container")], isHero: false },
+    { anchor: document.getElementById("contact"), targets: [document.querySelector("#contact .container")], isHero: false }
   ].filter((item) => item.anchor);
 
   blockGroups.forEach((group) => {
@@ -1229,55 +944,41 @@ function initScrollFadeTransitions() {
   });
 
   let ticking = false;
-
   const updateDepthZoom = () => {
     ticking = false;
     const vh = window.innerHeight || 800;
 
     blockGroups.forEach(({ anchor, targets, isHero }) => {
       const rect = anchor.getBoundingClientRect();
-
       let scale = 1;
       let translateY = 0;
       let opacity = 1;
 
       if (isHero) {
-        // Hero is 1 viewport tall: zoom in & drift up smoothly as you scroll down past it
         if (rect.top < 0) {
           const leaveDist = Math.min(vh * 0.85, Math.max(1, rect.height * 0.72));
           const progress = Math.min(1, Math.max(0, -rect.top / leaveDist));
           const eased = progress * progress * (3 - 2 * progress);
-
           scale = 1 + eased * 0.075;
           translateY = -eased * 44;
           opacity = Math.max(0, 1 - eased * 1.12);
         }
-      } else {
-        // Tall content blocks:
-        // 1) Entering from bottom -> rises smoothly into 100% crisp focus
-        if (rect.top > vh * 0.28) {
-          const enterStart = vh * 1.02;
-          const enterEnd = vh * 0.28;
-          const raw = (enterStart - rect.top) / (enterStart - enterEnd);
-          const progress = Math.min(1, Math.max(0, raw));
-          const eased = progress * progress * (3 - 2 * progress);
-
-          scale = 0.94 + eased * 0.06;
-          translateY = (1 - eased) * 40;
-          opacity = Math.max(0, eased);
-        }
-        // 2) Stays 100% sharp while reading! Only zooms up & fades out once its BOTTOM edge nears the top of the screen
-        else if (rect.bottom < vh * 0.42) {
-          const exitStart = vh * 0.42;
-          const exitEnd = -40;
-          const raw = (exitStart - rect.bottom) / (exitStart - exitEnd);
-          const progress = Math.min(1, Math.max(0, raw));
-          const eased = progress * progress * (3 - 2 * progress);
-
-          scale = 1 + eased * 0.065;
-          translateY = -eased * 38;
-          opacity = Math.max(0, 1 - eased * 1.1);
-        }
+      } else if (rect.top > vh * 0.28) {
+        const enterStart = vh * 1.02;
+        const enterEnd = vh * 0.28;
+        const progress = Math.min(1, Math.max(0, (enterStart - rect.top) / (enterStart - enterEnd)));
+        const eased = progress * progress * (3 - 2 * progress);
+        scale = 0.94 + eased * 0.06;
+        translateY = (1 - eased) * 40;
+        opacity = Math.max(0, eased);
+      } else if (rect.bottom < vh * 0.42) {
+        const exitStart = vh * 0.42;
+        const exitEnd = -40;
+        const progress = Math.min(1, Math.max(0, (exitStart - rect.bottom) / (exitStart - exitEnd)));
+        const eased = progress * progress * (3 - 2 * progress);
+        scale = 1 + eased * 0.065;
+        translateY = -eased * 38;
+        opacity = Math.max(0, 1 - eased * 1.1);
       }
 
       const transformStr =
@@ -1305,6 +1006,11 @@ function initScrollFadeTransitions() {
   updateDepthZoom();
 }
 
+/*
+=====================================================
+Interactive Skills & Tech Stack Carousel
+=====================================================
+*/
 function initSkillsCarousel() {
   const carousel = document.getElementById("skillsCarousel");
   if (!carousel) return;
@@ -1313,7 +1019,6 @@ function initSkillsCarousel() {
   const dots = Array.from(carousel.querySelectorAll(".skills-dot"));
   const prevBtn = document.getElementById("skillsPrevBtn");
   const nextBtn = document.getElementById("skillsNextBtn");
-
   if (slides.length === 0) return;
 
   let currentIndex = 0;
@@ -1330,54 +1035,27 @@ function initSkillsCarousel() {
       }
     });
 
-    dots.forEach((dot, idx) => {
-      dot.classList.toggle("active", idx === targetIndex);
-    });
-
+    dots.forEach((dot, idx) => dot.classList.toggle("active", idx === targetIndex));
     currentIndex = targetIndex;
   };
 
-  if (prevBtn) {
-    prevBtn.addEventListener("click", () => showSlide(currentIndex - 1, "prev"));
-  }
+  if (prevBtn) prevBtn.addEventListener("click", () => showSlide(currentIndex - 1, "prev"));
+  if (nextBtn) nextBtn.addEventListener("click", () => showSlide(currentIndex + 1, "next"));
+  dots.forEach((dot, idx) => dot.addEventListener("click", () => showSlide(idx, idx < currentIndex ? "prev" : "next")));
 
-  if (nextBtn) {
-    nextBtn.addEventListener("click", () => showSlide(currentIndex + 1, "next"));
-  }
-
-  dots.forEach((dot, idx) => {
-    dot.addEventListener("click", () => {
-      const dir = idx < currentIndex ? "prev" : "next";
-      showSlide(idx, dir);
-    });
-  });
-
-  // Touch swipe support on mobile/tablet
   let touchStartX = 0;
-  carousel.addEventListener(
-    "touchstart",
-    (e) => {
-      touchStartX = e.changedTouches[0].screenX;
-    },
-    { passive: true }
-  );
-
-  carousel.addEventListener(
-    "touchend",
-    (e) => {
-      const diff = e.changedTouches[0].screenX - touchStartX;
-      if (Math.abs(diff) > 45) {
-        if (diff < 0) {
-          showSlide(currentIndex + 1, "next");
-        } else {
-          showSlide(currentIndex - 1, "prev");
-        }
-      }
-    },
-    { passive: true }
-  );
+  carousel.addEventListener("touchstart", (e) => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+  carousel.addEventListener("touchend", (e) => {
+    const diff = e.changedTouches[0].screenX - touchStartX;
+    if (Math.abs(diff) > 45) showSlide(currentIndex + (diff < 0 ? 1 : -1), diff < 0 ? "next" : "prev");
+  }, { passive: true });
 }
 
+/*
+=====================================================
+Interactive Multi-Color RGB Grid + Cursor Lens Zoom & Glow
+=====================================================
+*/
 function initInteractiveRGBGrid() {
   const canvas = document.getElementById("rgbGridCanvas");
   if (!canvas) return;
@@ -1391,15 +1069,7 @@ function initInteractiveRGBGrid() {
   let height = 0;
   let dpr = 1;
 
-  const mouse = {
-    x: -9999,
-    y: -9999,
-    targetX: -9999,
-    targetY: -9999,
-    active: false,
-    strength: 0
-  };
-
+  const mouse = { x: -9999, y: -9999, targetX: -9999, targetY: -9999, active: false, strength: 0 };
   const pulses = [];
   const PULSE_COUNT = 22;
 
@@ -1423,43 +1093,24 @@ function initInteractiveRGBGrid() {
 
     if (isHorizontal) {
       const row = Math.floor(Math.random() * rows);
-      const startX = initial
-        ? Math.random() * width
-        : dir > 0
-          ? -length
-          : width + length;
+      const startX = initial ? Math.random() * width : dir > 0 ? -length : width + length;
       return { isHorizontal, track: row, pos: startX, speed, length, hue };
-    } else {
-      const col = Math.floor(Math.random() * cols);
-      const startY = initial
-        ? Math.random() * height
-        : dir > 0
-          ? -length
-          : height + length;
-      return { isHorizontal, track: col, pos: startY, speed, length, hue };
     }
+    const col = Math.floor(Math.random() * cols);
+    const startY = initial ? Math.random() * height : dir > 0 ? -length : height + length;
+    return { isHorizontal, track: col, pos: startY, speed, length, hue };
   }
 
   resize();
-  for (let i = 0; i < PULSE_COUNT; i++) {
-    pulses.push(spawnPulse(true));
-  }
+  for (let i = 0; i < PULSE_COUNT; i++) pulses.push(spawnPulse(true));
 
   window.addEventListener("resize", resize);
-
-  window.addEventListener(
-    "pointermove",
-    (e) => {
-      mouse.targetX = e.clientX;
-      mouse.targetY = e.clientY;
-      mouse.active = true;
-    },
-    { passive: true }
-  );
-
-  window.addEventListener("pointerleave", () => {
-    mouse.active = false;
-  });
+  window.addEventListener("pointermove", (e) => {
+    mouse.targetX = e.clientX;
+    mouse.targetY = e.clientY;
+    mouse.active = true;
+  }, { passive: true });
+  window.addEventListener("pointerleave", () => { mouse.active = false; });
 
   function warpPoint(x, y) {
     if (mouse.strength < 0.005) return { x, y, boost: 0 };
@@ -1467,7 +1118,6 @@ function initInteractiveRGBGrid() {
     const dy = y - mouse.y;
     const distSq = dx * dx + dy * dy;
     const rSq = LENS_RADIUS * LENS_RADIUS;
-
     if (distSq >= rSq) return { x, y, boost: 0 };
 
     const dist = Math.sqrt(distSq);
@@ -1475,11 +1125,7 @@ function initInteractiveRGBGrid() {
     const smoothFalloff = falloff * falloff * (3 - 2 * falloff);
     const scale = 1 + ZOOM_STRENGTH * smoothFalloff * mouse.strength;
 
-    return {
-      x: mouse.x + dx * scale,
-      y: mouse.y + dy * scale,
-      boost: smoothFalloff * mouse.strength
-    };
+    return { x: mouse.x + dx * scale, y: mouse.y + dy * scale, boost: smoothFalloff * mouse.strength };
   }
 
   function render() {
@@ -1507,16 +1153,13 @@ function initInteractiveRGBGrid() {
     const cols = Math.ceil(width / GRID_SIZE) + 1;
     const rows = Math.ceil(height / GRID_SIZE) + 2;
     const step = 18;
-
     ctx.lineWidth = 1;
     const baseAlpha = isLight ? 0.055 : 0.045;
     const baseRGB = isLight ? "17, 19, 24" : "255, 255, 255";
 
     for (let c = 0; c <= cols; c++) {
       const gx = c * GRID_SIZE;
-      const distX = Math.abs(gx - mouse.x);
-      const nearMouse = mouse.strength > 0.01 && distX < LENS_RADIUS;
-
+      const nearMouse = mouse.strength > 0.01 && Math.abs(gx - mouse.x) < LENS_RADIUS;
       if (!nearMouse) {
         ctx.strokeStyle = `rgba(${baseRGB}, ${baseAlpha})`;
         ctx.beginPath();
@@ -1528,15 +1171,9 @@ function initInteractiveRGBGrid() {
           const p1 = warpPoint(gx, y);
           const p2 = warpPoint(gx, Math.min(height, y + step));
           const boost = Math.max(p1.boost, p2.boost);
-
-          if (boost > 0.01) {
-            const hue = (gx * 0.4 + y * 0.3 + performance.now() * 0.04) % 360;
-            const alpha = baseAlpha + boost * (isLight ? 0.24 : 0.28);
-            ctx.strokeStyle = `hsla(${hue}, 90%, ${isLight ? 45 : 66}%, ${alpha})`;
-          } else {
-            ctx.strokeStyle = `rgba(${baseRGB}, ${baseAlpha})`;
-          }
-
+          ctx.strokeStyle = boost > 0.01
+            ? `hsla(${(gx * 0.4 + y * 0.3 + performance.now() * 0.04) % 360}, 90%, ${isLight ? 45 : 66}%, ${baseAlpha + boost * (isLight ? 0.24 : 0.28)})`
+            : `rgba(${baseRGB}, ${baseAlpha})`;
           ctx.beginPath();
           ctx.moveTo(p1.x, p1.y);
           ctx.lineTo(p2.x, p2.y);
@@ -1547,9 +1184,7 @@ function initInteractiveRGBGrid() {
 
     for (let r = 0; r <= rows; r++) {
       const gy = r * GRID_SIZE + offsetY;
-      const distY = Math.abs(gy - mouse.y);
-      const nearMouse = mouse.strength > 0.01 && distY < LENS_RADIUS;
-
+      const nearMouse = mouse.strength > 0.01 && Math.abs(gy - mouse.y) < LENS_RADIUS;
       if (!nearMouse) {
         ctx.strokeStyle = `rgba(${baseRGB}, ${baseAlpha})`;
         ctx.beginPath();
@@ -1561,42 +1196,13 @@ function initInteractiveRGBGrid() {
           const p1 = warpPoint(x, gy);
           const p2 = warpPoint(Math.min(width, x + step), gy);
           const boost = Math.max(p1.boost, p2.boost);
-
-          if (boost > 0.01) {
-            const hue = (x * 0.3 + gy * 0.4 + performance.now() * 0.04) % 360;
-            const alpha = baseAlpha + boost * (isLight ? 0.24 : 0.28);
-            ctx.strokeStyle = `hsla(${hue}, 90%, ${isLight ? 45 : 66}%, ${alpha})`;
-          } else {
-            ctx.strokeStyle = `rgba(${baseRGB}, ${baseAlpha})`;
-          }
-
+          ctx.strokeStyle = boost > 0.01
+            ? `hsla(${(x * 0.3 + gy * 0.4 + performance.now() * 0.04) % 360}, 90%, ${isLight ? 45 : 66}%, ${baseAlpha + boost * (isLight ? 0.24 : 0.28)})`
+            : `rgba(${baseRGB}, ${baseAlpha})`;
           ctx.beginPath();
           ctx.moveTo(p1.x, p1.y);
           ctx.lineTo(p2.x, p2.y);
           ctx.stroke();
-        }
-      }
-    }
-
-    if (mouse.strength > 0.02) {
-      const startCol = Math.max(0, Math.floor((mouse.x - LENS_RADIUS) / GRID_SIZE));
-      const endCol = Math.min(cols, Math.ceil((mouse.x + LENS_RADIUS) / GRID_SIZE));
-      const startRow = Math.max(0, Math.floor((mouse.y - offsetY - LENS_RADIUS) / GRID_SIZE));
-      const endRow = Math.min(rows, Math.ceil((mouse.y - offsetY + LENS_RADIUS) / GRID_SIZE));
-
-      for (let c = startCol; c <= endCol; c++) {
-        for (let r = startRow; r <= endRow; r++) {
-          const ix = c * GRID_SIZE;
-          const iy = r * GRID_SIZE + offsetY;
-          const wp = warpPoint(ix, iy);
-
-          if (wp.boost > 0.04) {
-            const hue = (ix * 0.5 + iy * 0.5 + performance.now() * 0.06) % 360;
-            ctx.fillStyle = `hsla(${hue}, 95%, ${isLight ? 46 : 70}%, ${wp.boost * 0.75})`;
-            ctx.beginPath();
-            ctx.arc(wp.x, wp.y, 1.4 + wp.boost * 1.8, 0, Math.PI * 2);
-            ctx.fill();
-          }
         }
       }
     }
@@ -1611,72 +1217,51 @@ function initInteractiveRGBGrid() {
         const y = p.track * GRID_SIZE + offsetY;
         const x1 = p.pos;
         const x2 = p.pos - Math.sign(p.speed) * p.length;
-
         if ((p.speed > 0 && x2 > width + 40) || (p.speed < 0 && x2 < -40)) {
           pulses[i] = spawnPulse(false);
           continue;
         }
-
         const wpHead = warpPoint(x1, y);
         const wpTail = warpPoint(x2, y);
         const hoverBoost = Math.max(wpHead.boost, wpTail.boost);
-
         const grad = ctx.createLinearGradient(wpHead.x, wpHead.y, wpTail.x, wpTail.y);
         const alphaHead = (isLight ? 0.65 : 0.85) + hoverBoost * 0.15;
         const lightness = isLight ? 46 : 62;
-
         grad.addColorStop(0, `hsla(${p.hue}, 95%, ${lightness + 12}%, ${alphaHead})`);
         grad.addColorStop(0.45, `hsla(${(p.hue + 45) % 360}, 92%, ${lightness}%, ${alphaHead * 0.55})`);
         grad.addColorStop(1, `hsla(${(p.hue + 90) % 360}, 90%, ${lightness}%, 0)`);
-
         ctx.strokeStyle = grad;
         ctx.lineWidth = 1.6 + hoverBoost * 1.2;
         ctx.beginPath();
         ctx.moveTo(wpHead.x, wpHead.y);
         ctx.lineTo(wpTail.x, wpTail.y);
         ctx.stroke();
-
-        ctx.fillStyle = `hsla(${p.hue}, 100%, ${isLight ? 52 : 76}%, ${alphaHead})`;
-        ctx.beginPath();
-        ctx.arc(wpHead.x, wpHead.y, 2 + hoverBoost * 1.4, 0, Math.PI * 2);
-        ctx.fill();
       } else {
         const x = p.track * GRID_SIZE;
         const y1 = p.pos;
         const y2 = p.pos - Math.sign(p.speed) * p.length;
-
         if ((p.speed > 0 && y2 > height + 40) || (p.speed < 0 && y2 < -40)) {
           pulses[i] = spawnPulse(false);
           continue;
         }
-
         const wpHead = warpPoint(x, y1);
         const wpTail = warpPoint(x, y2);
         const hoverBoost = Math.max(wpHead.boost, wpTail.boost);
-
         const grad = ctx.createLinearGradient(wpHead.x, wpHead.y, wpTail.x, wpTail.y);
         const alphaHead = (isLight ? 0.65 : 0.85) + hoverBoost * 0.15;
         const lightness = isLight ? 46 : 62;
-
         grad.addColorStop(0, `hsla(${p.hue}, 95%, ${lightness + 12}%, ${alphaHead})`);
         grad.addColorStop(0.45, `hsla(${(p.hue + 45) % 360}, 92%, ${lightness}%, ${alphaHead * 0.55})`);
         grad.addColorStop(1, `hsla(${(p.hue + 90) % 360}, 90%, ${lightness}%, 0)`);
-
         ctx.strokeStyle = grad;
         ctx.lineWidth = 1.6 + hoverBoost * 1.2;
         ctx.beginPath();
         ctx.moveTo(wpHead.x, wpHead.y);
         ctx.lineTo(wpTail.x, wpTail.y);
         ctx.stroke();
-
-        ctx.fillStyle = `hsla(${p.hue}, 100%, ${isLight ? 52 : 76}%, ${alphaHead})`;
-        ctx.beginPath();
-        ctx.arc(wpHead.x, wpHead.y, 2 + hoverBoost * 1.4, 0, Math.PI * 2);
-        ctx.fill();
       }
     }
   }
 
   render();
-
 }
