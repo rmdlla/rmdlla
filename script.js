@@ -939,7 +939,7 @@ function initScrollFadeTransitions() {
     },
     { anchor: document.querySelector("#about .education-subblock"), targets: [document.querySelector("#about .education-subblock")], isHero: false },
     { anchor: document.getElementById("skills"), targets: [document.querySelector("#skills .container")], isHero: false },
-    { anchor: document.getElementById("work"), targets: [document.querySelector("#work .container")], isHero: false },
+    // { anchor: document.getElementById("work"), targets: [document.querySelector("#work .container")], isHero: false },
     { anchor: document.getElementById("projects"), targets: [document.querySelector("#projects .container")], isHero: false },
     { anchor: document.getElementById("contact"), targets: [document.querySelector("#contact .container")], isHero: false }
   ].filter((item) => item.anchor);
