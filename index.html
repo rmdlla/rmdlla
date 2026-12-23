@@ -856,13 +856,31 @@
 
   <!-- Direct link support: ?view=greenhouse opens the 3D PLANT-TECH simulation -->
   <script>
-    window.addEventListener("load", () => {
+    (function () {
       const params = new URLSearchParams(window.location.search);
-      if (params.get("view") === "greenhouse") {
+      if (params.get("view") !== "greenhouse") return;
+
+      let attempts = 0;
+      const tryOpen = () => {
+        attempts++;
         const trigger = document.querySelector("[data-open-museum]");
-        if (trigger) trigger.click();
+        const modal = document.querySelector(".museum-modal, #museumModal, [data-museum-modal]");
+
+        if (trigger && (!modal || getComputedStyle(modal).display === "none")) {
+          trigger.click();
+        }
+        // Retry a few times in case the module script finishes initializing slightly after load
+        if (attempts < 10) {
+          setTimeout(tryOpen, 300);
+        }
+      };
+
+      if (document.readyState === "complete") {
+        setTimeout(tryOpen, 400);
+      } else {
+        window.addEventListener("load", () => setTimeout(tryOpen, 400));
       }
-    });
+    })();
   </script>
 </body>
 </html>
