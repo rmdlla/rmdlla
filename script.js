@@ -179,7 +179,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /*
   ========================
-  Section 9: Contact UI + Email Sender (FormSubmit) + Masked Names
+  Section 9: Contact UI + Email Sender (FormSubmit) + Firestore Comments
   ========================
   */
   initContactSectionUI();
@@ -1275,7 +1275,7 @@ function initInteractiveRGBGrid() {
 
 /*
 =====================================================
-Section 9: Contact UI + Email Sender (FormSubmit) + Masked Names
+Section 9: Contact UI + Email Sender (FormSubmit) + Firestore Comments
 =====================================================
 */
 function maskName(fullName) {
@@ -1295,58 +1295,145 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
-function initContactSectionUI() {
-  const comments = [];
+function formatCommentDate(timestamp) {
+  if (!timestamp) return "Just now";
+  const date = typeof timestamp.toDate === "function" ? timestamp.toDate() : new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return "Just now";
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric"
+  });
+}
 
+async function initContactSectionUI() {
   const commentsList = document.getElementById("commentsList");
   const commentsCount = document.getElementById("commentsCount");
   const commentForm = document.getElementById("commentForm");
   const commentFormFeedback = document.getElementById("commentFormFeedback");
 
-  function renderComments() {
+  function renderComments(items) {
     if (!commentsList || !commentsCount) return;
-    commentsCount.textContent = String(comments.length);
+    commentsCount.textContent = String(items.length);
 
-    if (!comments.length) {
+    if (!items.length) {
       commentsList.innerHTML = `<p class="comments-empty">No comments yet. Be the first to leave one!</p>`;
       return;
     }
 
-    commentsList.innerHTML = comments
+    commentsList.innerHTML = items
       .map(
         (c) => `
         <div class="comment-item">
           <div class="comment-item-header">
-            <span class="comment-author">${escapeHtml(maskName(c.name))}</span>
-            <span class="comment-date">${escapeHtml(c.date)}</span>
+            <span class="comment-author">${escapeHtml(maskName(c.name || "Visitor"))}</span>
+            <span class="comment-date">${escapeHtml(formatCommentDate(c.createdAt))}</span>
           </div>
-          <p class="comment-body">${escapeHtml(c.comment)}</p>
+          <p class="comment-body">${escapeHtml(c.comment || "")}</p>
         </div>`
       )
       .join("");
   }
 
+  let db = null;
+  let addDocFn = null;
+  let collectionFn = null;
+  let serverTimestampFn = null;
+
+  try {
+    const firebaseConfig = {
+      apiKey: "AIzaSyC50gGBF5450BZMu3aOlHDWJNLJiOkLk68",
+      authDomain: "jj-portfolio-f38bc.firebaseapp.com",
+      projectId: "jj-portfolio-f38bc",
+      storageBucket: "jj-portfolio-f38bc.firebasestorage.app",
+      messagingSenderId: "833070472347",
+      appId: "1:833070472347:web:7fcde563805626c77afa3e"
+    };
+
+    const [{ initializeApp }, firestoreMod] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js")
+    ]);
+
+    const app = initializeApp(firebaseConfig);
+    db = firestoreMod.getFirestore(app);
+    collectionFn = firestoreMod.collection;
+    addDocFn = firestoreMod.addDoc;
+    serverTimestampFn = firestoreMod.serverTimestamp;
+
+    const commentsQuery = firestoreMod.query(
+      collectionFn(db, "comments"),
+      firestoreMod.orderBy("createdAt", "desc")
+    );
+
+    firestoreMod.onSnapshot(
+      commentsQuery,
+      (snapshot) => {
+        const items = snapshot.docs.map((doc) => doc.data());
+        renderComments(items);
+      },
+      (err) => {
+        console.error("Firestore comments listener error:", err);
+        if (commentsList) {
+          commentsList.innerHTML = `<p class="comments-empty">Could not load comments right now.</p>`;
+        }
+      }
+    );
+  } catch (err) {
+    console.error("Firebase init error:", err);
+    renderComments([]);
+  }
+
   if (commentForm) {
-    commentForm.addEventListener("submit", (e) => {
+    commentForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const name = document.getElementById("commentName").value.trim();
-      const comment = document.getElementById("commentText").value.trim();
+      const nameInput = document.getElementById("commentName");
+      const emailInput = document.getElementById("commentEmail");
+      const textInput = document.getElementById("commentText");
+      const submitBtn = commentForm.querySelector('button[type="submit"]');
+      const originalBtnText = submitBtn ? submitBtn.textContent : "Comment";
+
+      const name = nameInput ? nameInput.value.trim() : "";
+      const email = emailInput ? emailInput.value.trim() : "";
+      const comment = textInput ? textInput.value.trim() : "";
+
       if (!name || !comment) return;
 
-      comments.unshift({
-        name,
-        comment,
-        date: new Date().toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric"
-        })
-      });
+      if (!db || !addDocFn || !collectionFn || !serverTimestampFn) {
+        if (commentFormFeedback) {
+          commentFormFeedback.textContent = "Firebase is not ready yet. Please refresh and try again.";
+        }
+        return;
+      }
 
-      renderComments();
-      commentForm.reset();
-      if (commentFormFeedback) {
-        commentFormFeedback.textContent = "Comment added to UI preview (Firebase will connect next).";
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Posting...";
+      }
+      if (commentFormFeedback) commentFormFeedback.textContent = "";
+
+      try {
+        await addDocFn(collectionFn(db, "comments"), {
+          name,
+          email,
+          comment,
+          createdAt: serverTimestampFn()
+        });
+
+        commentForm.reset();
+        if (commentFormFeedback) {
+          commentFormFeedback.textContent = "Comment posted!";
+        }
+      } catch (err) {
+        console.error("Error adding comment:", err);
+        if (commentFormFeedback) {
+          commentFormFeedback.textContent = "Could not post comment. Please try again.";
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalBtnText;
+        }
       }
     });
   }
@@ -1413,6 +1500,4 @@ function initContactSectionUI() {
       }
     });
   }
-
-  renderComments();
 }
