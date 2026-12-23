@@ -850,33 +850,19 @@
     </div>
   </footer>
 
+  <script src="script.js"></script>
+  <script type="module" src="Design Project/capstone-museum.js"></script>
+  <script type="module" src="Work Road Map/work-roadmap.js"></script>
+
   <!-- Direct link support: ?view=greenhouse opens the 3D PLANT-TECH simulation -->
   <script>
-    (function () {
+    window.addEventListener("load", () => {
       const params = new URLSearchParams(window.location.search);
-      if (params.get("view") !== "greenhouse") return;
-
-      let attempts = 0;
-      const tryOpen = () => {
-        attempts++;
+      if (params.get("view") === "greenhouse") {
         const trigger = document.querySelector("[data-open-museum]");
-        const modal = document.querySelector(".museum-modal, #museumModal, [data-museum-modal]");
-
-        if (trigger && (!modal || getComputedStyle(modal).display === "none")) {
-          trigger.click();
-        }
-        // Retry a few times in case the module script finishes initializing slightly after load
-        if (attempts < 10) {
-          setTimeout(tryOpen, 300);
-        }
-      };
-
-      if (document.readyState === "complete") {
-        setTimeout(tryOpen, 400);
-      } else {
-        window.addEventListener("load", () => setTimeout(tryOpen, 400));
+        if (trigger) trigger.click();
       }
-    })();
+    });
   </script>
 </body>
 </html>
