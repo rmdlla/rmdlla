@@ -176,6 +176,13 @@ document.addEventListener("DOMContentLoaded", () => {
   ========================
   */
   initInteractiveRGBGrid();
+
+  /*
+  ========================
+  Section 9: Contact UI Preview + Masked Names
+  ========================
+  */
+  initContactSectionUI();
 });
 
 /*
@@ -1264,4 +1271,98 @@ function initInteractiveRGBGrid() {
   }
 
   render();
+}
+
+/*
+=====================================================
+Section 9: Contact UI + Masked Names (Ready for Firebase)
+=====================================================
+*/
+function maskName(fullName) {
+  return fullName
+    .trim()
+    .split(/\s+/)
+    .map((word) => {
+      if (word.length <= 2) return `${word[0]}*`;
+      return `${word[0]}${"*".repeat(word.length - 2)}${word[word.length - 1]}`;
+    })
+    .join(" ");
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function initContactSectionUI() {
+  const comments = [];
+
+  const commentsList = document.getElementById("commentsList");
+  const commentsCount = document.getElementById("commentsCount");
+  const commentForm = document.getElementById("commentForm");
+  const commentFormFeedback = document.getElementById("commentFormFeedback");
+
+  function renderComments() {
+    if (!commentsList || !commentsCount) return;
+    commentsCount.textContent = String(comments.length);
+
+    if (!comments.length) {
+      commentsList.innerHTML = `<p class="comments-empty">No comments yet. Be the first to leave one!</p>`;
+      return;
+    }
+
+    commentsList.innerHTML = comments
+      .map(
+        (c) => `
+        <div class="comment-item">
+          <div class="comment-item-header">
+            <span class="comment-author">${escapeHtml(maskName(c.name))}</span>
+            <span class="comment-date">${escapeHtml(c.date)}</span>
+          </div>
+          <p class="comment-body">${escapeHtml(c.comment)}</p>
+        </div>`
+      )
+      .join("");
+  }
+
+  if (commentForm) {
+    commentForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("commentName").value.trim();
+      const comment = document.getElementById("commentText").value.trim();
+      if (!name || !comment) return;
+
+      comments.unshift({
+        name,
+        comment,
+        date: new Date().toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric"
+        })
+      });
+
+      renderComments();
+      commentForm.reset();
+      if (commentFormFeedback) {
+        commentFormFeedback.textContent = "Comment added to UI preview (Firebase will connect next).";
+      }
+    });
+  }
+
+  const contactEmailForm = document.getElementById("contactEmailForm");
+  const emailFormFeedback = document.getElementById("emailFormFeedback");
+
+  if (contactEmailForm) {
+    contactEmailForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      contactEmailForm.reset();
+      if (emailFormFeedback) {
+        emailFormFeedback.textContent = "UI preview: ready to connect to your email sender next.";
+      }
+    });
+  }
+
+  renderComments();
 }
