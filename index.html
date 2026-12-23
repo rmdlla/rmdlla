@@ -854,7 +854,7 @@
   <script type="module" src="Design Project/capstone-museum.js"></script>
   <script type="module" src="Work Road Map/work-roadmap.js"></script>
 
-  <!-- Direct link support: ?view=greenhouse opens the 3D PLANT-TECH simulation -->
+  <!-- Direct link support: ?view=greenhouse flips Education and opens PLANT-TECH 3D -->
   <script>
     (function () {
       const params = new URLSearchParams(window.location.search);
@@ -863,22 +863,39 @@
       let attempts = 0;
       const tryOpen = () => {
         attempts++;
-        const trigger = document.querySelector("[data-open-museum]");
-        const modal = document.querySelector(".museum-modal, #museumModal, [data-museum-modal]");
 
-        if (trigger && (!modal || getComputedStyle(modal).display === "none")) {
-          trigger.click();
+        // 1. Scroll straight to Education so the folder is in view
+        const eduSection = document.getElementById("education");
+        if (eduSection && attempts === 1) {
+          eduSection.scrollIntoView({ behavior: "instant" });
         }
-        // Retry a few times in case the module script finishes initializing slightly after load
+
+        // 2. Flip the Education folder card if it isn't flipped yet
+        const folder = document.getElementById("eduFolderCard");
+        if (folder && !folder.classList.contains("is-flipped")) {
+          folder.click();
+        }
+
+        // 3. Click the "Open PLANT-TECH Smart Greenhouse" button on the back face
+        const trigger = document.querySelector("[data-open-museum]");
+        const backFace = document.querySelector(".edu-folder-back");
+        if (backFace) backFace.setAttribute("aria-hidden", "false");
+
+        if (trigger) {
+          trigger.click();
+          // Stop retrying once clicked after a couple of ticks for module init
+          if (attempts >= 3) return;
+        }
+
         if (attempts < 10) {
-          setTimeout(tryOpen, 300);
+          setTimeout(tryOpen, 350);
         }
       };
 
       if (document.readyState === "complete") {
-        setTimeout(tryOpen, 400);
+        setTimeout(tryOpen, 300);
       } else {
-        window.addEventListener("load", () => setTimeout(tryOpen, 400));
+        window.addEventListener("load", () => setTimeout(tryOpen, 300));
       }
     })();
   </script>
